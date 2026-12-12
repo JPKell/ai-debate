@@ -1258,6 +1258,15 @@ function closePopovers() {
   el("export-menu")?.classList.add("hidden");
 }
 
+function positionPopover(menuEl) {
+  if (!menuEl || menuEl.classList.contains("hidden")) return;
+  menuEl.classList.remove("align-left");
+  const rect = menuEl.getBoundingClientRect();
+  if (rect.left < 8) {
+    menuEl.classList.add("align-left");
+  }
+}
+
 function bindCustomPromptControls(slot) {
   const selectEl = el(`${slot}-saved-prompt`);
   const textEl = el(`${slot}-custom-prompt`);
@@ -1344,10 +1353,13 @@ function bindEvents() {
     renderDebatesList();
   });
 
-  el("btn-logout").addEventListener("click", async () => {
+  const performLogout = async () => {
     const res = await apiRequest("/api/auth/logout", { method: "POST" });
     window.location.href = (res && res.redirect_url) || "/login";
-  });
+  };
+
+  el("btn-logout").addEventListener("click", performLogout);
+  el("btn-drawer-logout")?.addEventListener("click", performLogout);
 
   el("theme-select").addEventListener("change", async (ev) => {
     const theme = ev.target.value;
@@ -1389,11 +1401,12 @@ function bindEvents() {
 
   el("btn-toggle-history").addEventListener("click", () => {
     if (window.innerWidth < 1100) {
-      el("history-drawer").classList.toggle("mobile-open");
-      el("mobile-backdrop").classList.toggle(
-        "hidden",
-        !el("history-drawer").classList.contains("mobile-open")
-      );
+      const opening = !el("history-drawer").classList.contains("mobile-open");
+      closeMobileOverlays();
+      if (opening) {
+        el("history-drawer").classList.add("mobile-open");
+        el("mobile-backdrop").classList.remove("hidden");
+      }
     } else {
       el("history-drawer").classList.toggle("collapsed");
     }
@@ -1667,7 +1680,9 @@ function bindEvents() {
   el("btn-fork-menu")?.addEventListener("click", (ev) => {
     ev.stopPropagation();
     el("export-menu")?.classList.add("hidden");
-    el("fork-menu")?.classList.toggle("hidden");
+    const menu = el("fork-menu");
+    menu?.classList.toggle("hidden");
+    positionPopover(menu);
   });
   el("btn-fork-copy")?.addEventListener("click", async () => {
     closePopovers();
@@ -1684,7 +1699,9 @@ function bindEvents() {
   el("btn-export-menu")?.addEventListener("click", (ev) => {
     ev.stopPropagation();
     el("fork-menu")?.classList.add("hidden");
-    el("export-menu")?.classList.toggle("hidden");
+    const menu = el("export-menu");
+    menu?.classList.toggle("hidden");
+    positionPopover(menu);
   });
   const triggerExport = (fmt) => {
     closePopovers();

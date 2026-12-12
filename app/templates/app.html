@@ -64,7 +64,10 @@
     <aside id="history-drawer" class="history-drawer">
       <div class="drawer-header">
         <h2>Debates</h2>
-        <button id="btn-new-debate" class="btn btn-primary btn-sm">+ New</button>
+        <div class="drawer-header-actions">
+          <button id="btn-new-debate" class="btn btn-primary btn-sm">+ New</button>
+          <button class="icon-btn panel-close-btn" data-close-panel="history-drawer" aria-label="Close History">✕</button>
+        </div>
       </div>
       <div class="drawer-search">
         <input
@@ -77,6 +80,15 @@
       </div>
       <div id="debates-list" class="debates-list"></div>
       <div class="drawer-footer">
+        <div class="drawer-account">
+          <span class="drawer-user" title="Signed in as {{ user.username }}">{{ user.username }}</span>
+          <div class="drawer-account-actions">
+            {% if user.role == "admin" %}
+            <a href="/admin" class="btn btn-ghost btn-sm">Admin</a>
+            {% endif %}
+            <button id="btn-drawer-logout" class="btn btn-ghost btn-sm" type="button">Logout</button>
+          </div>
+        </div>
         <div class="endpoint-meta">Endpoint: <code>{{ owg_endpoint }}</code></div>
       </div>
     </aside>
