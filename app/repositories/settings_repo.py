@@ -104,8 +104,46 @@ class SettingsRepository:
             else ""
         )
         with get_connection(self.db_path) as conn:
-            existing = conn.execute("SELECT id FROM app_settings WHERE id = 1").fetchone()
+            existing = conn.execute(
+                "SELECT id, sso_issuer, sso_client_id FROM app_settings WHERE id = 1"
+            ).fetchone()
             if existing is not None:
+                # Upgrade path: if an existing deployment had app_settings created before SSO
+                # was configured, seed SSO columns from .env/env vars once while preserving
+                # all existing openWeightGym endpoint settings.
+                db_sso_empty = not (existing["sso_issuer"] or "").strip() and not (
+                    existing["sso_client_id"] or ""
+                ).strip()
+                env_has_sso = bool(config.sso_issuer.strip() or config.sso_client_id.strip())
+                if db_sso_empty and env_has_sso:
+                    conn.execute(
+                        """
+                        UPDATE app_settings
+                        SET sso_enabled = ?,
+                            sso_issuer = ?,
+                            sso_client_id = ?,
+                            sso_client_secret_encrypted = ?,
+                            sso_redirect_uri = ?,
+                            sso_post_logout_redirect_uri = ?,
+                            sso_use_model_token = ?,
+                            sso_admin_groups = ?,
+                            sso_scopes = ?,
+                            updated_at = ?
+                        WHERE id = 1
+                        """,
+                        (
+                            1 if config.sso_enabled else 0,
+                            config.sso_issuer.rstrip("/"),
+                            config.sso_client_id.strip(),
+                            encrypted_sso_secret,
+                            config.sso_redirect_uri.strip(),
+                            config.sso_post_logout_redirect_uri.strip(),
+                            1 if config.sso_use_model_token else 0,
+                            config.sso_admin_groups.strip(),
+                            config.sso_scopes.strip(),
+                            now,
+                        ),
+                    )
                 return
             conn.execute(
                 """

@@ -720,3 +720,50 @@ async def test_oidc_end_session_logout_and_admin_settings(tmp_path: Path) -> Non
 
             # Session is now cleared
             assert (await admin_client.get("/api/auth/me")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_existing_db_seeds_sso_from_env_without_overwriting_api_settings(
+    tmp_path: Path,
+) -> None:
+    # Step 1: Initialize an existing deployment with no SSO configured
+    old_cfg = AppConfig(
+        owg_protocol="http",
+        owg_host="10.77.10.42",
+        owg_port=8442,
+        owg_api_key="existing-api-key",
+        data_dir=tmp_path,
+    )
+    app1 = create_app(old_cfg)
+    async with app1.router.lifespan_context(app1):
+        rt1 = app1.state.settings_repo.get_runtime_settings()
+        assert rt1.sso_configured is False
+        assert rt1.api_host == "10.77.10.42"
+
+    # Step 2: Restart against the same DB with OWG_SSO_* configured in env
+    upgraded_cfg = AppConfig(
+        owg_protocol="http",
+        owg_host="127.0.0.1",
+        owg_port=8442,
+        owg_api_key="",
+        data_dir=tmp_path,
+        sso_enabled=True,
+        sso_issuer="https://auth.example.com",
+        sso_client_id="owg_upgraded",
+        sso_client_secret="owgs_upgraded_secret",
+        sso_redirect_uri="https://debate.example.com/api/auth/sso/callback",
+        sso_admin_groups="admins",
+    )
+    app2 = create_app(upgraded_cfg)
+    async with app2.router.lifespan_context(app2):
+        rt2 = app2.state.settings_repo.get_runtime_settings()
+        # Existing API settings preserved
+        assert rt2.api_host == "10.77.10.42"
+        assert rt2.api_key == "existing-api-key"
+        # Empty SSO settings seeded from env
+        assert rt2.sso_configured is True
+        assert rt2.sso_issuer == "https://auth.example.com"
+        assert rt2.sso_client_id == "owg_upgraded"
+        assert rt2.sso_client_secret == "owgs_upgraded_secret"
+        assert rt2.sso_redirect_uri == "https://debate.example.com/api/auth/sso/callback"
+
