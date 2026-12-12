@@ -4,8 +4,8 @@ Role: util
 Patterns: none
 Depends on: os, pathlib, dataclasses
 Exposes: AppConfig, load_config, parse_dotenv
-Tests: tests/test_llm_client.py
-Invariants: Never expose owg_api_key in logs, reprs, or serialized API responses.
+Tests: tests/test_llm_client.py, tests/test_oidc_sso.py
+Invariants: Never expose owg_api_key, app_secret_key, or sso_client_secret in logs, reprs, or serialized API responses.
 """
 
 from __future__ import annotations
@@ -70,6 +70,15 @@ class AppConfig:
     data_dir: Path = Path("data")
     host: str = "0.0.0.0"
     port: int = 8008
+    sso_enabled: bool = False
+    sso_issuer: str = ""
+    sso_client_id: str = ""
+    sso_client_secret: str = field(default="", repr=False)
+    sso_redirect_uri: str = ""
+    sso_post_logout_redirect_uri: str = ""
+    sso_use_model_token: bool = True
+    sso_admin_groups: str = ""
+    sso_scopes: str = ""
 
     @property
     def owg_base_url(self) -> str:
@@ -130,6 +139,27 @@ def load_config(project_root: Path | None = None) -> AppConfig:
     except ValueError:
         app_port = 8008
 
+    def parse_bool(raw: str, default: bool) -> bool:
+        if not raw:
+            return default
+        lowered = raw.strip().lower()
+        if lowered in {"1", "true", "yes", "on"}:
+            return True
+        if lowered in {"0", "false", "no", "off"}:
+            return False
+        return default
+
+    sso_issuer = get_var("OWG_SSO_ISSUER", default="").rstrip("/")
+    sso_client_id = get_var("OWG_SSO_CLIENT_ID", default="")
+    sso_client_secret = get_var("OWG_SSO_CLIENT_SECRET", default="")
+    sso_redirect_uri = get_var("OWG_SSO_REDIRECT_URI", default="")
+    sso_post_logout_redirect_uri = get_var("OWG_SSO_POST_LOGOUT_REDIRECT_URI", default="")
+    sso_use_model_token = parse_bool(get_var("OWG_SSO_USE_MODEL_TOKEN", default=""), True)
+    sso_admin_groups = get_var("OWG_SSO_ADMIN_GROUPS", default="")
+    sso_scopes = get_var("OWG_SSO_SCOPES", default="")
+    sso_enabled_raw = get_var("OWG_SSO_ENABLED", default="")
+    sso_enabled = parse_bool(sso_enabled_raw, bool(sso_issuer and sso_client_id))
+
     return AppConfig(
         owg_protocol=protocol,
         owg_host=host,
@@ -140,4 +170,13 @@ def load_config(project_root: Path | None = None) -> AppConfig:
         data_dir=data_dir,
         host=app_host,
         port=app_port,
+        sso_enabled=sso_enabled,
+        sso_issuer=sso_issuer,
+        sso_client_id=sso_client_id,
+        sso_client_secret=sso_client_secret,
+        sso_redirect_uri=sso_redirect_uri,
+        sso_post_logout_redirect_uri=sso_post_logout_redirect_uri,
+        sso_use_model_token=sso_use_model_token,
+        sso_admin_groups=sso_admin_groups,
+        sso_scopes=sso_scopes,
     )

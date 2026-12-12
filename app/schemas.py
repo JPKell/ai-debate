@@ -3,9 +3,9 @@ Purpose: Pydantic request/response DTOs and domain models for debates, compactio
 Role: schema
 Patterns: structured-errors
 Depends on: pydantic, typing
-Exposes: ModelParticipantConfig, NarratorConfig, ModelInfo, DebateCreate, DebateUpdate, ContinueRequest, InterjectRequest, ForkRequest, MessageRecord, CompactionRecord, DebateRecord, ActiveTurnSnapshot, DebateDetail, UserRecord, AuthCredentials, UserPreferencesUpdate, AdminUserCreate, AdminUserUpdate, AdminSettingsResponse, AdminSettingsUpdate, TestConnectionRequest, CustomPromptCreate, CustomPromptUpdate, CustomPromptRecord
-Tests: tests/test_prompt_builder.py, tests/test_llm_client.py, tests/test_debate_flow.py, tests/test_compaction.py, tests/test_auth_and_roles.py
-Invariants: Zero I/O or database dependencies; never includes password hashes or plaintext API keys in response DTOs.
+Exposes: ModelParticipantConfig, NarratorConfig, ModelInfo, DebateCreate, DebateUpdate, ContinueRequest, InterjectRequest, ForkRequest, MessageRecord, CompactionRecord, DebateRecord, ActiveTurnSnapshot, DebateDetail, UserRecord, AuthCredentials, UserPreferencesUpdate, AdminUserCreate, AdminUserUpdate, AdminSettingsResponse, AdminSettingsUpdate, TestConnectionRequest, TestSSORequest, CustomPromptCreate, CustomPromptUpdate, CustomPromptRecord
+Tests: tests/test_prompt_builder.py, tests/test_llm_client.py, tests/test_debate_flow.py, tests/test_compaction.py, tests/test_auth_and_roles.py, tests/test_oidc_sso.py
+Invariants: Zero I/O or database dependencies; never includes password hashes, plaintext API keys, or OIDC client secrets in response DTOs.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ DebateStatus = Literal["draft", "running", "paused", "limit_reached", "stopped",
 MessageSender = Literal["A", "B", "narrator", "moderator"]
 CompactionTrigger = Literal["auto", "manual", "context_too_small"]
 UserRole = Literal["admin", "user"]
+AuthProvider = Literal["local", "oidc"]
 PriorityLevel = Literal["high", "normal", "low"]
 SensitivityLevel = Literal["normal", "sensitive", "restricted"]
 
@@ -258,6 +259,9 @@ class UserRecord(BaseModel):
     id: str
     username: str
     role: UserRole
+    auth_provider: AuthProvider = "local"
+    email: str | None = None
+    groups: list[str] = Field(default_factory=list)
     theme: str = "obsidian"
     show_thinking_default: bool = True
     is_active: bool = True
@@ -295,7 +299,7 @@ class AdminUserUpdate(BaseModel):
 
 
 class AdminSettingsResponse(BaseModel):
-    """Safe API view of singleton app_settings (omits plaintext API key)."""
+    """Safe API view of singleton app_settings (omits plaintext API key and SSO client secret)."""
 
     api_protocol: Literal["http", "https"] = "http"
     api_host: str = "127.0.0.1"
@@ -308,6 +312,15 @@ class AdminSettingsResponse(BaseModel):
     default_node: str | None = None
     log_off: bool = False
     no_wake: bool = False
+    sso_enabled: bool = False
+    sso_issuer: str = ""
+    sso_client_id: str = ""
+    sso_client_secret_configured: bool = False
+    sso_redirect_uri: str = ""
+    sso_post_logout_redirect_uri: str = ""
+    sso_use_model_token: bool = True
+    sso_admin_groups: str = ""
+    sso_scopes: str = ""
 
 
 class AdminSettingsUpdate(BaseModel):
@@ -325,6 +338,16 @@ class AdminSettingsUpdate(BaseModel):
     default_node: str | None = Field(default=None, max_length=128)
     log_off: bool | None = None
     no_wake: bool | None = None
+    sso_enabled: bool | None = None
+    sso_issuer: str | None = Field(default=None, max_length=512)
+    sso_client_id: str | None = Field(default=None, max_length=256)
+    sso_client_secret: str | None = Field(default=None, max_length=512)
+    clear_sso_client_secret: bool = False
+    sso_redirect_uri: str | None = Field(default=None, max_length=512)
+    sso_post_logout_redirect_uri: str | None = Field(default=None, max_length=512)
+    sso_use_model_token: bool | None = None
+    sso_admin_groups: str | None = Field(default=None, max_length=512)
+    sso_scopes: str | None = Field(default=None, max_length=512)
 
 
 class TestConnectionRequest(BaseModel):
@@ -335,6 +358,12 @@ class TestConnectionRequest(BaseModel):
     api_port: int | None = Field(default=None, ge=1, le=65535)
     api_key: str | None = None
     suite_application: str | None = None
+
+
+class TestSSORequest(BaseModel):
+    """Optional issuer override when testing OpenID Connect discovery from Admin UI."""
+
+    sso_issuer: str | None = Field(default=None, max_length=512)
 
 
 class CustomPromptCreate(BaseModel):

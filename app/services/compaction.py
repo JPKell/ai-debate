@@ -160,6 +160,7 @@ class CompactionService:
         *,
         trigger_reason: CompactionTrigger = "manual",
         keep_recent_override: int | None = None,
+        api_key_override: str | None = None,
     ) -> CompactionRecord | None:
         """Summarize older debate turns into a rolling neutral digest and persist a CompactionRecord.
 
@@ -239,6 +240,7 @@ class CompactionService:
             messages=prompt_messages,
             max_tokens=700,
             trace_id=f"debate-{debate_id}",
+            api_key_override=api_key_override,
         )
         if not summary_text:
             raise AppError(

@@ -212,12 +212,17 @@ class OpenWeightGymClient:
         """Close the underlying HTTP connection pool."""
         await self._client.aclose()
 
-    def _base_headers(self, trace_id: str | None = None) -> dict[str, str]:
+    def _base_headers(
+        self,
+        trace_id: str | None = None,
+        api_key_override: str | None = None,
+    ) -> dict[str, str]:
         headers: dict[str, str] = {
             "X-Suite-Application": self.suite_application,
         }
-        if self._api_key:
-            headers["Authorization"] = f"Bearer {self._api_key}"
+        effective_key = api_key_override if api_key_override is not None else self._api_key
+        if effective_key:
+            headers["Authorization"] = f"Bearer {effective_key}"
         if self.default_priority:
             headers["X-LoadCoach-Priority"] = self.default_priority
         if self.default_node:
@@ -266,10 +271,13 @@ class OpenWeightGymClient:
         finally:
             await temp_client.aclose()
 
-    async def list_chat_models(self) -> list[ModelInfo]:
+    async def list_chat_models(self, *, api_key_override: str | None = None) -> list[ModelInfo]:
         """Fetch `/v1/models` and return chat-capable models with normalized openWeightGym metadata."""
         try:
-            resp = await self._client.get("/v1/models", headers=self._base_headers())
+            resp = await self._client.get(
+                "/v1/models",
+                headers=self._base_headers(api_key_override=api_key_override),
+            )
         except httpx.HTTPError as exc:
             raise UpstreamLLMError(
                 f"Could not connect to openWeightGym at {self.base_url}: {exc}",
@@ -417,11 +425,12 @@ class OpenWeightGymClient:
         messages: list[dict[str, str]],
         max_tokens: int = 800,
         trace_id: str | None = None,
+        api_key_override: str | None = None,
     ) -> str:
         """Run a fast non-streaming completion with thinking disabled (with 400 fallback)."""
         cached = self._models_cache.get(model_id)
         is_adaptor = cached.is_adaptor if cached else False
-        headers = self._base_headers(trace_id=trace_id)
+        headers = self._base_headers(trace_id=trace_id, api_key_override=api_key_override)
 
         if is_adaptor:
             payload: dict[str, Any] = {
@@ -484,6 +493,7 @@ class OpenWeightGymClient:
         is_adaptor: bool | None = None,
         supports_streaming: bool | None = None,
         supports_reasoning_effort: bool | None = None,
+        api_key_override: str | None = None,
     ) -> AsyncIterator[StreamEvent]:
         """Stream one chat completion turn from openWeightGym, normalizing thinking and answer tokens."""
         cached = self._models_cache.get(participant.model_id)
@@ -508,7 +518,7 @@ class OpenWeightGymClient:
             supports_streaming=stream_flag,
             supports_reasoning_effort=effort_flag,
         )
-        headers = self._base_headers(trace_id=trace_id)
+        headers = self._base_headers(trace_id=trace_id, api_key_override=api_key_override)
 
         if not stream_flag:
             async for ev in self._complete_non_streaming(payload=payload, headers=headers):

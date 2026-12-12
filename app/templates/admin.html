@@ -108,6 +108,75 @@
       </form>
     </section>
 
+    <!-- OpenID Connect Single Sign-On (openWeightGym) -->
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <h2>Single Sign-On (openWeightGym OIDC)</h2>
+        <button id="btn-test-sso" class="btn btn-secondary btn-sm" type="button">Test SSO Discovery</button>
+      </div>
+      <form id="sso-settings-form" class="admin-form">
+        <div class="checkbox-row">
+          <label class="toggle-chip">
+            <input id="cfg-sso-enabled" type="checkbox" />
+            <span>Enable openWeightGym Single Sign-On (hides local password sign-in)</span>
+          </label>
+          <label class="toggle-chip">
+            <input id="cfg-sso-use-model-token" type="checkbox" />
+            <span>Use user OIDC access token for model API (<code>owg-models</code>)</span>
+          </label>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="cfg-sso-issuer">Issuer URL</label>
+            <input id="cfg-sso-issuer" class="input" type="url" placeholder="https://auth.example.com" />
+          </div>
+          <div class="field">
+            <label for="cfg-sso-client-id">Client ID</label>
+            <input id="cfg-sso-client-id" class="input" type="text" placeholder="owg_…" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cfg-sso-client-secret">Client Secret (encrypted at rest; leave blank to keep existing or omit for public client)</label>
+          <input id="cfg-sso-client-secret" class="input" type="password" autocomplete="new-password" placeholder="owgs_…" />
+          <div id="cfg-sso-secret-hint" class="field-hint"></div>
+          <label class="toggle-chip" style="margin-top: 6px;">
+            <input id="cfg-sso-clear-secret" type="checkbox" />
+            <span>Clear stored client secret (public client without secret)</span>
+          </label>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="cfg-sso-redirect-uri">Redirect URI (optional override)</label>
+            <input id="cfg-sso-redirect-uri" class="input" type="url" placeholder="Auto-detected from request origin" />
+            <div id="cfg-sso-redirect-hint" class="field-hint"></div>
+          </div>
+          <div class="field">
+            <label for="cfg-sso-post-logout-uri">Post-Logout Redirect URI (optional)</label>
+            <input id="cfg-sso-post-logout-uri" class="input" type="url" placeholder="Auto-detected /login?logged_out=1" />
+            <div id="cfg-sso-logout-hint" class="field-hint"></div>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="cfg-sso-admin-groups">Admin Groups (comma-separated openWeightGym groups)</label>
+            <input id="cfg-sso-admin-groups" class="input" type="text" placeholder="e.g. admins, staff (blank keeps local roles)" />
+          </div>
+          <div class="field">
+            <label for="cfg-sso-scopes">Scopes Override (optional)</label>
+            <input id="cfg-sso-scopes" class="input" type="text" placeholder="Default: openid profile email groups owg-models" />
+          </div>
+        </div>
+
+        <div class="admin-actions">
+          <button class="btn btn-primary" type="submit">Save SSO Settings</button>
+        </div>
+      </form>
+    </section>
+
     <!-- Server Busy / Force Stop -->
     <section class="admin-card">
       <div class="admin-card-head">

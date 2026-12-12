@@ -17,7 +17,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 
-from app.routers.auth import CurrentUser
+from app.routers.auth import CurrentSession, CurrentUser, make_model_token_provider
 from app.schemas import (
     ContinueRequest,
     DebateCreate,
@@ -101,10 +101,14 @@ async def delete_debate(
 async def start_debate(
     request: Request,
     debate_id: str,
-    user: CurrentUser,
+    session: CurrentSession,
 ) -> DebateRecord:
     """Start a draft or paused debate."""
-    return await request.app.state.debate_manager.start_debate(debate_id, user_id=user.id)
+    return await request.app.state.debate_manager.start_debate(
+        debate_id,
+        user_id=session.user.id,
+        token_provider=make_model_token_provider(request, session),
+    )
 
 
 @router.post("/{debate_id}/pause", response_model=DebateRecord)
@@ -121,10 +125,14 @@ async def pause_debate(
 async def resume_debate(
     request: Request,
     debate_id: str,
-    user: CurrentUser,
+    session: CurrentSession,
 ) -> DebateRecord:
     """Resume a paused or errored debate."""
-    return await request.app.state.debate_manager.resume_debate(debate_id, user_id=user.id)
+    return await request.app.state.debate_manager.resume_debate(
+        debate_id,
+        user_id=session.user.id,
+        token_provider=make_model_token_provider(request, session),
+    )
 
 
 @router.post("/{debate_id}/stop", response_model=DebateRecord)
@@ -142,11 +150,14 @@ async def continue_debate(
     request: Request,
     debate_id: str,
     payload: ContinueRequest,
-    user: CurrentUser,
+    session: CurrentSession,
 ) -> DebateRecord:
     """Add turns or time to a debate that hit its limit and resume running."""
     return await request.app.state.debate_manager.continue_debate(
-        debate_id, payload, user_id=user.id
+        debate_id,
+        payload,
+        user_id=session.user.id,
+        token_provider=make_model_token_provider(request, session),
     )
 
 
@@ -154,11 +165,13 @@ async def continue_debate(
 async def compact_debate(
     request: Request,
     debate_id: str,
-    user: CurrentUser,
+    session: CurrentSession,
 ) -> dict[str, Any]:
     """Trigger manual context compaction immediately (when idle) or queue for next turn (when running)."""
     queued, compaction = await request.app.state.debate_manager.compact_now(
-        debate_id, user_id=user.id
+        debate_id,
+        user_id=session.user.id,
+        token_provider=make_model_token_provider(request, session),
     )
     return {
         "queued": queued,

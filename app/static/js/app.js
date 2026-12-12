@@ -1345,8 +1345,8 @@ function bindEvents() {
   });
 
   el("btn-logout").addEventListener("click", async () => {
-    await apiRequest("/api/auth/logout", { method: "POST" });
-    window.location.href = "/login";
+    const res = await apiRequest("/api/auth/logout", { method: "POST" });
+    window.location.href = (res && res.redirect_url) || "/login";
   });
 
   el("theme-select").addEventListener("change", async (ev) => {

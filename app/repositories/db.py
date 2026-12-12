@@ -4,7 +4,7 @@ Role: repository
 Patterns: repository-pattern
 Depends on: sqlite3, pathlib, contextlib, datetime
 Exposes: get_connection, init_db, reset_running_debates_to_paused
-Tests: tests/test_debate_flow.py, tests/test_compaction.py, tests/test_auth_and_roles.py
+Tests: tests/test_debate_flow.py, tests/test_compaction.py, tests/test_auth_and_roles.py, tests/test_oidc_sso.py
 Invariants: Every SQLite connection enables WAL journal mode and foreign key constraints; migrations are idempotent.
 """
 
@@ -22,6 +22,12 @@ CREATE TABLE IF NOT EXISTS users (
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'user',
+    auth_provider TEXT NOT NULL DEFAULT 'local',
+    oidc_issuer TEXT NULL,
+    oidc_sub TEXT NULL,
+    email TEXT NULL,
+    oidc_groups TEXT NOT NULL DEFAULT '[]',
+    oidc_last_synced_at TEXT NULL,
     theme TEXT NOT NULL DEFAULT 'obsidian',
     show_thinking_default INTEGER NOT NULL DEFAULT 1,
     is_active INTEGER NOT NULL DEFAULT 1,
@@ -31,12 +37,32 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
+    auth_provider TEXT NOT NULL DEFAULT 'local',
+    oidc_access_token_encrypted TEXT NOT NULL DEFAULT '',
+    oidc_refresh_token_encrypted TEXT NOT NULL DEFAULT '',
+    oidc_id_token_encrypted TEXT NOT NULL DEFAULT '',
+    oidc_access_expires_at TEXT NULL,
+    oidc_scope TEXT NOT NULL DEFAULT '',
+    oidc_sid TEXT NULL,
     expires_at TEXT NOT NULL,
     created_at TEXT NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
+CREATE TABLE IF NOT EXISTS oidc_auth_states (
+    state TEXT PRIMARY KEY,
+    nonce TEXT NOT NULL,
+    code_verifier TEXT NOT NULL,
+    redirect_uri TEXT NOT NULL,
+    next_url TEXT NOT NULL DEFAULT '/',
+    prompt TEXT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_oidc_auth_states_expires ON oidc_auth_states(expires_at);
 
 CREATE TABLE IF NOT EXISTS app_settings (
     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -51,6 +77,15 @@ CREATE TABLE IF NOT EXISTS app_settings (
     default_node TEXT NULL,
     log_off INTEGER NOT NULL DEFAULT 0,
     no_wake INTEGER NOT NULL DEFAULT 0,
+    sso_enabled INTEGER NOT NULL DEFAULT 0,
+    sso_issuer TEXT NOT NULL DEFAULT '',
+    sso_client_id TEXT NOT NULL DEFAULT '',
+    sso_client_secret_encrypted TEXT NOT NULL DEFAULT '',
+    sso_redirect_uri TEXT NOT NULL DEFAULT '',
+    sso_post_logout_redirect_uri TEXT NOT NULL DEFAULT '',
+    sso_use_model_token INTEGER NOT NULL DEFAULT 1,
+    sso_admin_groups TEXT NOT NULL DEFAULT '',
+    sso_scopes TEXT NOT NULL DEFAULT '',
     updated_at TEXT NOT NULL
 );
 
@@ -171,6 +206,62 @@ def get_connection(db_path: Path) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def _migrate_users_columns(conn: sqlite3.Connection) -> None:
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
+    migrations = [
+        ("auth_provider", "TEXT NOT NULL DEFAULT 'local'"),
+        ("oidc_issuer", "TEXT NULL"),
+        ("oidc_sub", "TEXT NULL"),
+        ("email", "TEXT NULL"),
+        ("oidc_groups", "TEXT NOT NULL DEFAULT '[]'"),
+        ("oidc_last_synced_at", "TEXT NULL"),
+    ]
+    for col_name, col_def in migrations:
+        if col_name not in cols:
+            conn.execute(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}")
+    conn.execute(
+        """
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_users_oidc_identity
+        ON users(oidc_issuer, oidc_sub)
+        WHERE oidc_sub IS NOT NULL
+        """
+    )
+
+
+def _migrate_sessions_columns(conn: sqlite3.Connection) -> None:
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(sessions)").fetchall()}
+    migrations = [
+        ("auth_provider", "TEXT NOT NULL DEFAULT 'local'"),
+        ("oidc_access_token_encrypted", "TEXT NOT NULL DEFAULT ''"),
+        ("oidc_refresh_token_encrypted", "TEXT NOT NULL DEFAULT ''"),
+        ("oidc_id_token_encrypted", "TEXT NOT NULL DEFAULT ''"),
+        ("oidc_access_expires_at", "TEXT NULL"),
+        ("oidc_scope", "TEXT NOT NULL DEFAULT ''"),
+        ("oidc_sid", "TEXT NULL"),
+    ]
+    for col_name, col_def in migrations:
+        if col_name not in cols:
+            conn.execute(f"ALTER TABLE sessions ADD COLUMN {col_name} {col_def}")
+
+
+def _migrate_settings_columns(conn: sqlite3.Connection) -> None:
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(app_settings)").fetchall()}
+    migrations = [
+        ("sso_enabled", "INTEGER NOT NULL DEFAULT 0"),
+        ("sso_issuer", "TEXT NOT NULL DEFAULT ''"),
+        ("sso_client_id", "TEXT NOT NULL DEFAULT ''"),
+        ("sso_client_secret_encrypted", "TEXT NOT NULL DEFAULT ''"),
+        ("sso_redirect_uri", "TEXT NOT NULL DEFAULT ''"),
+        ("sso_post_logout_redirect_uri", "TEXT NOT NULL DEFAULT ''"),
+        ("sso_use_model_token", "INTEGER NOT NULL DEFAULT 1"),
+        ("sso_admin_groups", "TEXT NOT NULL DEFAULT ''"),
+        ("sso_scopes", "TEXT NOT NULL DEFAULT ''"),
+    ]
+    for col_name, col_def in migrations:
+        if col_name not in cols:
+            conn.execute(f"ALTER TABLE app_settings ADD COLUMN {col_name} {col_def}")
+
+
 def _migrate_debates_columns(conn: sqlite3.Connection) -> None:
     cols = {row["name"] for row in conn.execute("PRAGMA table_info(debates)").fetchall()}
     migrations = [
@@ -202,6 +293,9 @@ def init_db(db_path: Path) -> None:
     """
     with get_connection(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
+        _migrate_users_columns(conn)
+        _migrate_sessions_columns(conn)
+        _migrate_settings_columns(conn)
         _migrate_debates_columns(conn)
 
 

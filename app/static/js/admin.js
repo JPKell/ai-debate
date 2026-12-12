@@ -40,6 +40,24 @@ async function loadSettings() {
   el("cfg-log-off").checked = Boolean(s.log_off);
   el("cfg-no-wake").checked = Boolean(s.no_wake);
   el("cfg-open-reg").checked = Boolean(s.open_registration);
+
+  el("cfg-sso-enabled").checked = Boolean(s.sso_enabled);
+  el("cfg-sso-use-model-token").checked = Boolean(s.sso_use_model_token);
+  el("cfg-sso-issuer").value = s.sso_issuer || "";
+  el("cfg-sso-client-id").value = s.sso_client_id || "";
+  el("cfg-sso-client-secret").value = "";
+  el("cfg-sso-clear-secret").checked = false;
+  el("cfg-sso-secret-hint").textContent = s.sso_client_secret_configured
+    ? "An encrypted OIDC client secret is currently stored."
+    : "No client secret stored (public client mode).";
+  el("cfg-sso-redirect-uri").value = s.sso_redirect_uri || "";
+  el("cfg-sso-redirect-hint").textContent =
+    `Default callback URL: ${window.location.origin}/api/auth/sso/callback`;
+  el("cfg-sso-post-logout-uri").value = s.sso_post_logout_redirect_uri || "";
+  el("cfg-sso-logout-hint").textContent =
+    `Default post-logout URL: ${window.location.origin}/login?logged_out=1`;
+  el("cfg-sso-admin-groups").value = s.sso_admin_groups || "";
+  el("cfg-sso-scopes").value = s.sso_scopes || "";
 }
 
 async function loadBusyStatus() {
@@ -63,6 +81,7 @@ async function loadUsers() {
       <thead>
         <tr>
           <th>Username</th>
+          <th>Auth</th>
           <th>Role</th>
           <th>Status</th>
           <th>Actions</th>
@@ -73,7 +92,12 @@ async function loadUsers() {
           .map(
             (u) => `
           <tr>
-            <td><strong>${escapeHtml(u.username)}</strong></td>
+            <td>
+              <strong>${escapeHtml(u.username)}</strong>
+              ${u.email ? `<div class="field-hint">${escapeHtml(u.email)}</div>` : ""}
+              ${Array.isArray(u.groups) && u.groups.length ? `<div class="field-hint">Groups: ${escapeHtml(u.groups.join(", "))}</div>` : ""}
+            </td>
+            <td>${u.auth_provider === "oidc" ? "SSO" : "Local"}</td>
             <td>${escapeHtml(u.role)}</td>
             <td>${u.is_active ? "Active" : "Disabled"}</td>
             <td class="table-actions">
@@ -83,9 +107,13 @@ async function loadUsers() {
               <button class="btn btn-ghost btn-sm" data-toggle-active="${escapeHtml(u.id)}" data-active="${u.is_active ? "0" : "1"}">
                 ${u.is_active ? "Disable" : "Enable"}
               </button>
-              <button class="btn btn-ghost btn-sm" data-reset-password="${escapeHtml(u.id)}" data-username="${escapeHtml(u.username)}">
-                Reset Password
-              </button>
+              ${
+                u.auth_provider === "oidc"
+                  ? ""
+                  : `<button class="btn btn-ghost btn-sm" data-reset-password="${escapeHtml(u.id)}" data-username="${escapeHtml(u.username)}">
+                      Reset Password
+                    </button>`
+              }
             </td>
           </tr>
         `
@@ -99,8 +127,8 @@ async function loadUsers() {
 function bindEvents() {
   el("btn-dismiss-admin-banner").addEventListener("click", hideBanner);
   el("btn-admin-logout").addEventListener("click", async () => {
-    await apiRequest("/api/auth/logout", { method: "POST" });
-    window.location.href = "/login";
+    const res = await apiRequest("/api/auth/logout", { method: "POST" });
+    window.location.href = (res && res.redirect_url) || "/login";
   });
 
   el("settings-form").addEventListener("submit", async (ev) => {
@@ -149,6 +177,51 @@ function bindEvents() {
       );
     } catch (err) {
       showBanner(`Connection test failed: ${err.message}`, true);
+    }
+  });
+
+  el("sso-settings-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    hideBanner();
+    const body = {
+      sso_enabled: el("cfg-sso-enabled").checked,
+      sso_use_model_token: el("cfg-sso-use-model-token").checked,
+      sso_issuer: el("cfg-sso-issuer").value.trim(),
+      sso_client_id: el("cfg-sso-client-id").value.trim(),
+      sso_redirect_uri: el("cfg-sso-redirect-uri").value.trim(),
+      sso_post_logout_redirect_uri: el("cfg-sso-post-logout-uri").value.trim(),
+      sso_admin_groups: el("cfg-sso-admin-groups").value.trim(),
+      sso_scopes: el("cfg-sso-scopes").value.trim(),
+      clear_sso_client_secret: el("cfg-sso-clear-secret").checked,
+    };
+    const secretVal = el("cfg-sso-client-secret").value.trim();
+    if (secretVal && !body.clear_sso_client_secret) {
+      body.sso_client_secret = secretVal;
+    }
+
+    try {
+      await apiRequest("/api/admin/settings", { method: "PATCH", body });
+      await loadSettings();
+      showBanner("SSO settings saved.", false);
+    } catch (err) {
+      showBanner(err.message, true);
+    }
+  });
+
+  el("btn-test-sso").addEventListener("click", async () => {
+    hideBanner();
+    const issuer = el("cfg-sso-issuer").value.trim();
+    try {
+      const res = await apiRequest("/api/admin/test-sso", {
+        method: "POST",
+        body: issuer ? { sso_issuer: issuer } : {},
+      });
+      showBanner(
+        `OIDC discovery succeeded for ${res.issuer} (${res.jwks_key_count} RS256 signing key${res.jwks_key_count === 1 ? "" : "s"} found).`,
+        false
+      );
+    } catch (err) {
+      showBanner(`SSO discovery failed: ${err.message}`, true);
     }
   });
 

@@ -4,7 +4,7 @@ Role: router
 Patterns: thin-router, structured-errors
 Depends on: fastapi, contextlib, pathlib, app.config, app.errors, app.security, app.repositories, app.services, app.routers
 Exposes: create_app, app
-Tests: tests/test_debate_flow.py, tests/test_auth_and_roles.py
+Tests: tests/test_debate_flow.py, tests/test_auth_and_roles.py, tests/test_oidc_sso.py
 Invariants: Initializes SQLite WAL schema, seeds encrypted settings from .env if absent, resets stale running debates to paused on startup, and shuts down cleanly.
 """
 
@@ -37,6 +37,7 @@ from app.security import load_or_create_secret_key
 from app.services.compaction import CompactionService
 from app.services.debate_manager import DebateManager
 from app.services.llm_client import OpenWeightGymClient
+from app.services.oidc import OIDCService
 
 APP_DIR = Path(__file__).resolve().parent
 
@@ -59,11 +60,12 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
         reset_running_debates_to_paused(cfg.db_path)
 
         master_secret = load_or_create_secret_key(cfg.data_dir, cfg.app_secret_key)
-        users_repo = UsersRepository(cfg.db_path)
+        users_repo = UsersRepository(cfg.db_path, master_secret=master_secret)
         settings_repo = SettingsRepository(cfg.db_path, master_secret=master_secret)
         settings_repo.seed_from_config_if_empty(cfg)
         prompts_repo = PromptsRepository(cfg.db_path)
         debates_repo = DebatesRepository(cfg.db_path)
+        oidc_service = OIDCService(settings_repo=settings_repo, users_repo=users_repo)
 
         runtime = settings_repo.get_runtime_settings()
         llm_client = OpenWeightGymClient(
@@ -90,12 +92,14 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
         application.state.prompts_repo = prompts_repo
         application.state.debates_repo = debates_repo
         application.state.llm_client = llm_client
+        application.state.oidc_service = oidc_service
         application.state.compaction_service = compaction_service
         application.state.debate_manager = manager
         try:
             yield
         finally:
             await manager.shutdown()
+            await oidc_service.aclose()
             await llm_client.aclose()
 
     application = FastAPI(title="AI-Debate", version="0.2.0", lifespan=lifespan)
@@ -146,15 +150,23 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
 
     @application.get("/login", response_class=HTMLResponse)
     async def login_page(request: Request) -> Response:
-        user = get_optional_user(request)
+        user = await get_optional_user(request)
         if user is not None:
             return RedirectResponse(url="/", status_code=302)
-        return templates.TemplateResponse(request=request, name="login.html", context={})
+        rt = request.app.state.settings_repo.get_runtime_settings()
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html",
+            context={"sso_enabled": rt.sso_configured},
+        )
 
     @application.get("/admin", response_class=HTMLResponse)
     async def admin_page(request: Request) -> Response:
-        user = get_optional_user(request)
+        user = await get_optional_user(request)
         if user is None:
+            rt = request.app.state.settings_repo.get_runtime_settings()
+            if rt.sso_configured:
+                return RedirectResponse(url="/api/auth/sso/login?next=/admin", status_code=302)
             return RedirectResponse(url="/login", status_code=302)
         if user.role != "admin":
             return RedirectResponse(url="/", status_code=302)
@@ -166,8 +178,11 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
 
     @application.get("/", response_class=HTMLResponse)
     async def index(request: Request) -> Response:
-        user = get_optional_user(request)
+        user = await get_optional_user(request)
         if user is None:
+            rt = request.app.state.settings_repo.get_runtime_settings()
+            if rt.sso_configured:
+                return RedirectResponse(url="/api/auth/sso/login?next=/", status_code=302)
             return RedirectResponse(url="/login", status_code=302)
         rt = request.app.state.settings_repo.get_runtime_settings()
         return templates.TemplateResponse(

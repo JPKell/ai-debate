@@ -15,10 +15,16 @@ import contextlib
 import logging
 import random
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
 
-from app.errors import AppError, DebateBusyError, DebateStateError, UpstreamLLMError
+from app.errors import (
+    AppError,
+    DebateBusyError,
+    DebateStateError,
+    UnauthorizedError,
+    UpstreamLLMError,
+)
 from app.repositories.debates_repo import DebatesRepository
 from app.schemas import (
     ActiveTurnSnapshot,
@@ -34,6 +40,8 @@ from app.services.llm_client import OpenWeightGymClient
 from app.services.prompt_builder import build_messages_for_speaker
 
 logger = logging.getLogger(__name__)
+
+TokenProvider = Callable[[], Awaitable[str | None]]
 
 
 class DebateManager:
@@ -51,6 +59,7 @@ class DebateManager:
         self._lock = asyncio.Lock()
         self._active_debate_id: str | None = None
         self._active_owner_id: str | None = None
+        self._active_token_provider: TokenProvider | None = None
         self._active_task: asyncio.Task[None] | None = None
         self._active_turn: ActiveTurnSnapshot | None = None
         self._stop_mode: str | None = None
@@ -82,7 +91,19 @@ class DebateManager:
             return self._active_turn.model_copy(deep=True)
         return None
 
-    async def start_debate(self, debate_id: str, *, user_id: str | None = None) -> DebateRecord:
+    async def _resolve_api_key(self, provider: TokenProvider | None = None) -> str | None:
+        effective = provider if provider is not None else self._active_token_provider
+        if effective is None:
+            return None
+        return await effective()
+
+    async def start_debate(
+        self,
+        debate_id: str,
+        *,
+        user_id: str | None = None,
+        token_provider: TokenProvider | None = None,
+    ) -> DebateRecord:
         """Start or resume a debate under the global single-debate lock."""
         async with self._lock:
             debate = self._repo.require_debate(debate_id, user_id=user_id)
@@ -150,6 +171,7 @@ class DebateManager:
             )
             self._active_debate_id = debate_id
             self._active_owner_id = debate.user_id
+            self._active_token_provider = token_provider
             self._stop_mode = None
             self._active_task = asyncio.create_task(
                 self._run_loop(debate_id),
@@ -159,7 +181,13 @@ class DebateManager:
         self._publish(debate_id, "status", {"debate": updated.model_dump()})
         return updated
 
-    async def resume_debate(self, debate_id: str, *, user_id: str | None = None) -> DebateRecord:
+    async def resume_debate(
+        self,
+        debate_id: str,
+        *,
+        user_id: str | None = None,
+        token_provider: TokenProvider | None = None,
+    ) -> DebateRecord:
         """Resume a paused or errored debate."""
         debate = self._repo.require_debate(debate_id, user_id=user_id)
         if debate.status == "limit_reached":
@@ -167,7 +195,7 @@ class DebateManager:
                 "This debate reached its turn or time limit. Use Continue to add turns or time.",
                 code="limit_reached",
             )
-        return await self.start_debate(debate_id, user_id=user_id)
+        return await self.start_debate(debate_id, user_id=user_id, token_provider=token_provider)
 
     async def continue_debate(
         self,
@@ -175,6 +203,7 @@ class DebateManager:
         req: ContinueRequest,
         *,
         user_id: str | None = None,
+        token_provider: TokenProvider | None = None,
     ) -> DebateRecord:
         """Extend turn or time limits on a debate and resume execution."""
         debate = self._repo.require_debate(debate_id, user_id=user_id)
@@ -208,7 +237,7 @@ class DebateManager:
             update_time_limit=update_time,
             clear_error=True,
         )
-        return await self.start_debate(debate_id, user_id=user_id)
+        return await self.start_debate(debate_id, user_id=user_id, token_provider=token_provider)
 
     async def pause_debate(self, debate_id: str, *, user_id: str | None = None) -> DebateRecord:
         """Pause the active debate, interrupting any in-flight stream cleanly."""
@@ -256,6 +285,7 @@ class DebateManager:
         debate_id: str,
         *,
         user_id: str | None = None,
+        token_provider: TokenProvider | None = None,
     ) -> tuple[bool, CompactionRecord | None]:
         """Run manual compaction immediately when idle, or queue it for the next turn boundary when running."""
         async with self._lock:
@@ -269,7 +299,12 @@ class DebateManager:
                 )
                 return True, None
 
-        compaction = await self._compaction.compact_debate(debate_id, trigger_reason="manual")
+        api_key_override = await self._resolve_api_key(token_provider)
+        compaction = await self._compaction.compact_debate(
+            debate_id,
+            trigger_reason="manual",
+            api_key_override=api_key_override,
+        )
         if compaction is None:
             raise AppError(
                 code="nothing_to_compact",
@@ -422,15 +457,21 @@ class DebateManager:
                 manual_requested = debate_id in self._pending_compaction
                 if manual_requested:
                     self._pending_compaction.discard(debate_id)
+                    api_key_override = await self._resolve_api_key()
                     compacted = await self._compaction.compact_debate(
-                        debate_id, trigger_reason="manual"
+                        debate_id,
+                        trigger_reason="manual",
+                        api_key_override=api_key_override,
                     )
                     if compacted is not None:
                         latest_compaction = compacted
                         self._publish(debate_id, "compaction", {"compaction": compacted.model_dump()})
                 elif self._compaction.should_auto_compact(debate, history, latest_compaction, speaker):
+                    api_key_override = await self._resolve_api_key()
                     compacted = await self._compaction.compact_debate(
-                        debate_id, trigger_reason="auto"
+                        debate_id,
+                        trigger_reason="auto",
+                        api_key_override=api_key_override,
                     )
                     if compacted is not None:
                         latest_compaction = compacted
@@ -580,7 +621,8 @@ class DebateManager:
             err_payload = dict(exc.to_payload()["error"])
             if exc.upstream_status == 404:
                 with contextlib.suppress(Exception):
-                    await self._llm_client.list_chat_models()
+                    api_key_override = await self._resolve_api_key()
+                    await self._llm_client.list_chat_models(api_key_override=api_key_override)
                 err_payload["refresh_models"] = True
                 final_status = "paused"
                 final_error = (
@@ -605,6 +647,10 @@ class DebateManager:
 
             err_payload["message"] = final_error
             self._publish(debate_id, "error", err_payload)
+        except UnauthorizedError as exc:
+            final_status = "paused"
+            final_error = exc.message
+            self._publish(debate_id, "error", exc.to_payload()["error"])
         except Exception as exc:
             logger.exception("Unexpected error in debate runner for %s", debate_id)
             final_status = "error"
@@ -620,6 +666,7 @@ class DebateManager:
                 if self._active_debate_id == debate_id:
                     self._active_debate_id = None
                     self._active_owner_id = None
+                    self._active_token_provider = None
                     self._active_task = None
                     self._stop_mode = None
 
@@ -650,10 +697,12 @@ class DebateManager:
 
         while True:
             try:
+                api_key_override = await self._resolve_api_key()
                 async for ev in self._llm_client.stream_chat_completion(
                     participant=participant,
                     messages=current_messages,
                     trace_id=f"debate-{debate_id}",
+                    api_key_override=api_key_override,
                 ):
                     if ev.kind == "meta":
                         turn_meta.update(ev.meta)
@@ -707,9 +756,11 @@ class DebateManager:
                         "turn_meta",
                         {"meta": {"status_hint": "Context full — compacting and retrying..."}},
                     )
+                    compaction_key = await self._resolve_api_key()
                     compacted = await self._compaction.compact_debate(
                         debate_id,
                         trigger_reason="context_too_small",
+                        api_key_override=compaction_key,
                     )
                     if compacted is not None:
                         self._publish(debate_id, "compaction", {"compaction": compacted.model_dump()})

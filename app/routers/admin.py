@@ -4,8 +4,8 @@ Role: router
 Patterns: thin-router, structured-errors
 Depends on: fastapi, app.routers.auth, app.schemas
 Exposes: router
-Tests: tests/test_auth_and_roles.py
-Invariants: Every route enforces admin role; API keys are never returned in plaintext; force-stop never exposes private debate transcripts.
+Tests: tests/test_auth_and_roles.py, tests/test_oidc_sso.py
+Invariants: Every route enforces admin role; API keys and SSO client secrets are never returned in plaintext; force-stop never exposes private debate transcripts.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from app.schemas import (
     AdminUserCreate,
     AdminUserUpdate,
     TestConnectionRequest,
+    TestSSORequest,
     UserRecord,
 )
 
@@ -49,6 +50,7 @@ async def update_settings(request: Request, patch: AdminSettingsUpdate) -> Admin
         log_off=runtime.log_off,
         no_wake=runtime.no_wake,
     )
+    request.app.state.oidc_service.clear_cache()
     return updated
 
 
@@ -74,6 +76,15 @@ async def test_connection(
         api_key=api_key,
         suite_application=suite_app,
     )
+
+
+@router.post("/test-sso")
+async def test_sso_discovery(
+    request: Request,
+    payload: TestSSORequest,
+) -> dict[str, Any]:
+    """Verify openWeightGym OpenID Connect discovery and JWKS endpoints."""
+    return await request.app.state.oidc_service.test_discovery(payload.sso_issuer)
 
 
 @router.get("/users", response_model=list[UserRecord])
