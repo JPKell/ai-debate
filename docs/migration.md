@@ -1,0 +1,152 @@
+# Migrating ai-debate to suite-standards 0.1.7
+
+Status: **plan ready for owner review**. Written 2026-12-15. Backend, frontend and production
+conversion have not started. Follow `~/repos/galaxy-standards/docs/migrating.md` in order.
+Source baseline: galaxy-standards commit `ff771539e47aa0c7633286b07daf988000542c6c`.
+
+Keep every feature and behaviour, including streaming, moderator controls, narrator cadence,
+compaction, forks, history, exports and thinking privacy. No redesign or unrelated features.
+
+## Today
+
+| Area | Observed state |
+|---|---|
+| Purpose | Two-model streaming debates with optional action narrator; S2 personal content, ASVS Level 2. |
+| Repo | `JPKell/ai-debate`, checkout `~/repos/ai-debate`, previously `AI-Debate`; initial `main` commit `7ddabee`, clean before this work. |
+| Runtime | Container `ai-debate`, healthy, image `ai-debate:latest`, image ID `sha256:2040a78b93409b9047f3430b2e24a8fd8b2208337823e16d582c682b35b52b48`, port `0.0.0.0:8008`. No native systemd unit found. |
+| Storage | Named volume `ai-debate_ai_debate_data`, mounted at `/app/data`. `ai_debate.db` 409600 bytes, `ai_debate.db.bak` 409600 bytes, `.secret_key` 45 bytes. Secret content was not read. |
+| Rows | `users` 1, `sessions` 5, `app_settings` 1, `custom_prompts` 0, `debates` 1, `messages` 0, `compactions` 0, `oidc_auth_states` 1. Counts are a planning snapshot; recapture at switchover. |
+| Stack | Python 3.12 Docker base, FastAPI, sqlite3, Jinja templates, vanilla ES modules/CSS. Ranged pip requirements; no uv/npm lockfiles or CI. |
+| Sign-in | Local accounts plus own OIDC/PKCE implementation, encrypted session tokens and API keys, local roles. Default callback `/api/auth/sso/callback`; configured callback must be checked without exposing credentials. |
+| AI | OpenAI-compatible client through configured openWeightGym endpoint; per-user model tokens supported. Compaction and narrator use the same client. |
+| nginx | `aidebate.jpk.sh` in `/etc/nginx/sites-available/default` and `tunnel`, both proxying to `127.0.0.1:8008`. |
+| Target deployment | Registry assigns `127.0.0.1:42002:8080`, subnet `10.89.2.0/24`, gateway `10.89.2.1`; public URL stays `https://aidebate.jpk.sh`. |
+| Validation | 38 tests pass; 38 indexed modules pass lint/header validation. Initial conformance: 14 errors, 3 warnings. See `docs/conformance-before.json`. |
+
+The static checker misses some runtime gaps: it does not inspect the current vanilla UI's
+CSS, local password hashing, ownership migration or live health response shape. Passing it
+alone is not enough.
+
+## Approach
+
+1. After plan approval, save and push the reviewed app baseline, then create `suite-0.1.7`.
+   Preserve the old deployment and snapshot; never commit data, credentials or secret files.
+2. Use `templates/app` with Python 3.13, FastAPI, SQLAlchemy async, Postgres 18 and Alembic.
+   Install the template's tagged `suite-auth`, `suite-backend-common`, `suite-schemas` and
+   override pins. New dependencies and schema changes need owner approval per AGENTS.md.
+3. Port domain services while retaining the global single-debate lock, startup recovery,
+   pause/resume timers, compaction, role-flipped histories and private thinking boundaries.
+   One app worker owns the global orchestration lock until a tested database lock replaces it.
+4. Use suite-auth only. Map existing OIDC users by `(issuer, sub)`. Require an explicit owner
+   mapping for every local-only user; never infer ownership from username or email. Keep the
+   issuer client, and preserve its existing callback through a tested compatibility route
+   or approve a coordinated callback registration change. End legacy sessions at cutover.
+5. Move API routes under `/api/v1`, suite errors, cursor paging, generated OpenAPI and UTC
+   timestamps. Preserve SSE events, partial-turn reconnect snapshots, exports and controls.
+   Tests must cover sign-in and cross-owner 404 responses on every route.
+6. Use React 19, strict TypeScript, Vite and Tailwind 4 with pinned suite UI/tokens/icons/auth
+   packages. Match the existing controls, responsive panels and keyboard behaviour. Map the
+   five legacy themes explicitly to suite themes with owner review; do not silently drop a
+   theme or preference. Browser-test every view, streaming and narrator path under real CSP.
+7. Extract built-in prompts to versioned prompt files. Route every model call through
+   Turnstile with the person's token, request tracing and S2 sensitivity. Keep prompts,
+   private thinking, credentials and responses out of logs. Readiness must never wake compute.
+8. Add structured redacted logging, `/health` and `/health/ready`, transactional outbox and
+   events readiness. App-owned debates, messages, compactions and custom prompts stay private;
+   propose app-specific `debate.created/updated/deleted` events with metadata only. Finalise
+   contracts before introducing a shared schema; no invented shared `debate` type upstream.
+   No cross-app consumers or ToolLocker tools are needed by today's features.
+9. Adopt digest-pinned template Docker stages, non-root UID 10001, hardened compose, file
+   secrets, loopback port and trusted gateway. Configure `/srv/suite/ai-debate/{app,data,backup}`.
+   Add backup/restore CLI, encrypted host backups and off-site restore drill.
+10. Add template Makefile, CI, scans, tests, API/contracts/security docs and a real screenshot.
+    Run `make ci` before every push; ask the owner to install read-only CI registry tokens.
+    Write `standards.lock` only when conformance passes, with installed package versions.
+
+## Data move
+
+Implement and test `app move-v1 <snapshot-dir> <owner-map-file> <report-file>` before running
+the commands below. This interface is planned, not available in the current app. It reads
+SQLite read-only, refuses a nonempty destination, validates owners and runs in a transaction.
+Rehearse on a copy against throwaway Postgres; never test migration against the live file.
+
+| Old table or file | New destination and checks |
+|---|---|
+| `users` | Profile/preferences keyed by issuer `sub`; explicit local-user mapping. Preserve theme, thinking preference, activation and dates. Keep password hashes only in the secured old backup. |
+| `debates` | UUIDv7 debate rows with `owner_sub`; preserve every config field, limits, timers, status, narrator cadence/context, timestamps and errors. Interrupted runs become paused, with the transition reported. |
+| `messages` | Message rows linked through ID map; preserve sender, order, content, thinking, model/node IDs, token counts, timing, request IDs and finish reason. |
+| `compactions` | Compaction rows; remap debate and through-message references, preserve summary, trigger, model and date. |
+| `custom_prompts` | Owner-scoped prompt rows; preserve name, category, content and dates. |
+| `app_settings` | Nonsecret runtime settings mapped to suite configuration; secret fields moved through suite-secrets hidden prompts, never reports or CLI arguments. Confirm legacy admin controls individually. |
+| `sessions`, `oidc_auth_states` | Do not import live tokens, cookies, PKCE verifiers or nonce state. Report counts as intentionally expired; users sign in again. |
+| `.secret_key` | Preserve privately with the old snapshot for rollback/decryption; never reuse as a suite session secret or put in a report. |
+| `ai_debate.db.bak` | Retain intact in the secured archive; do not import both databases. |
+
+Use deterministic canonical field serialisation (UTF-8 JSON with sorted keys) and SHA-256
+before/after for each content item. Report per-table counts, old/new ID maps, owner maps,
+foreign-key integrity and every intentional transformation. A missing owner, count mismatch
+or hash mismatch aborts. Migration reports contain identifiers and hashes, not secret values
+or raw user content, and stay outside git.
+
+## Switchover runbook
+
+These commands are for the approved, fully implemented migration branch. They must not be
+run now. Prerequisites: green CI/browser tests, verified rehearsal, reviewed move report,
+owner mapping and theme choices, issuer callback test, suite Postgres/NATS/certs/secrets
+provisioned by the standard ops scripts, and owner approval to change nginx and switch over.
+
+1. Clone the reviewed branch to `/srv/suite/ai-debate/app`; create `data` and `backup` owned
+   by `10001:10001`. Build with the version/SHA tag and the standard template commands.
+2. Pause any debate and wait for its last turn to persist. Preserve and stop the old app:
+
+   ```sh
+   docker tag ai-debate:latest ai-debate:pre-suite
+   docker stop ai-debate
+   docker rename ai-debate ai-debate-pre-suite
+   sudo install -d -m 0700 /srv/suite/ai-debate/legacy
+   sudo docker cp ai-debate-pre-suite:/app/data/. /srv/suite/ai-debate/legacy/
+   sudo chmod -R go-rwx /srv/suite/ai-debate/legacy
+   ```
+
+3. Recount/hash the stopped snapshot. Run the tested move command through the new image
+   with the legacy snapshot and reviewed owner-map mounted read-only; write the report to
+   `/backup`. Final mount options and command are a gate: rehearse and record the exact
+   invocation before approving switchover. Compare every count, hash and owner.
+4. Start the new app in `/srv/suite/ai-debate/app`:
+
+   ```sh
+   docker compose up -d
+   ./scripts/wait-ready.sh
+   curl --fail http://127.0.0.1:42002/health
+   curl --fail http://127.0.0.1:42002/health/ready
+   ```
+
+5. Back up both nginx site files. Change only the two aidebate upstreams to
+   `127.0.0.1:42002`, run `sudo nginx -t`, then `sudo systemctl reload nginx`.
+   Verify public sign-in, owner isolation, streaming, moderator, narrator, compaction, fork,
+   export, preferences and mobile layout. Tag the reviewed new image `ai-debate:current`.
+6. Check the outbox drains; run host backup and an off-site restore drill with the owner.
+   Keep the old container, image, volume and snapshot until explicit removal approval.
+
+Never use `--remove-orphans` or delete volumes during this move.
+
+## Rollback
+
+Before the new app accepts edits, stop its compose app, restore the two saved nginx files,
+validate/reload nginx, then run `docker start ai-debate-pre-suite`. It still has the original
+volume, image and secrets on port 8008. Validate `/api/health` and public sign-in.
+Keep the renamed container name until the migration is closed; do not reuse its volume.
+
+After any new writes, stop and back up the new app first. Do not return to stale SQLite
+silently. Reconcile the new writes through a tested reverse/export process or restore a
+reviewed backup with the owner. Image rollback alone does not roll back database changes.
+
+## Owner decisions and gates
+
+- Approve this plan before the implementation stages (`docs/migrating.md`, step 1).
+- Confirm the single user's OIDC ownership mapping, or provide a mapping if it is local-only.
+  No user content or credential values are needed in chat.
+- Approve how the five existing themes map onto suite theme controls.
+- Confirm the callback compatibility approach after issuer registration is checked.
+- Approve new dependencies/schema changes before installation, and production switchover
+  separately after rehearsal and CI pass.

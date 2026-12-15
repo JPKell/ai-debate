@@ -226,6 +226,9 @@ __marimo__/
 .agents/state/
 .agents/plugins/*/.venv/
 
-# AI-Debate local runtime database & auto-generated secret key
+# ai-debate local runtime database & auto-generated secret key
+*.db
+*.db-shm
+*.db-wal
 data/
 

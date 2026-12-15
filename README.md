@@ -1,6 +1,11 @@
-# AI-Debate
+# ai-debate
 
 A self-hosted Python web application that orchestrates real-time, streaming back-and-forth debates between two AI models served via an OpenAI-compatible **openWeightGym** API.
+
+The canonical repository is [JPKell/ai-debate](https://github.com/JPKell/ai-debate), checked out
+at `~/repos/ai-debate`. Migration to galaxy-standards 0.1.7 has begun with a
+[plan for review](docs/migration.md). The current app still uses SQLite and vanilla JS;
+full standards compliance and the production switchover are pending.
 
 ## Features
 
@@ -14,7 +19,7 @@ A self-hosted Python web application that orchestrates real-time, streaming back
 - **Multi-User Auth & Admin Console**: First registered user becomes `admin`; `scrypt` password hashing, signed `HttpOnly` sessions, Fernet-encrypted API key at rest, Test Connection, optional openWeightGym headers (`X-Suite-Application`, `X-LoadCoach-Priority`, `X-LoadCoach-Sensitivity`, `X-LoadCoach-Log: off`, `X-Suite-Node`, `X-Turnstile-No-Wake`), and user management.
 - **Controls, Forking, Export & Themes**: Start / Pause / Resume / Stop / Continue (`+5 Turns`, `+10 Turns`, `+5 Min`, Custom), Moderator interjections, Duplicate or Fork & Swap Sides, Markdown/JSON export with thinking/stats toggles, and 5 switchable themes (`Obsidian`, `Daylight`, `Midnight Neon`, `Warm Paper`, `Forest Terminal`).
 
-## Quick Start
+## Run it locally
 
 1. **Configure environment** (optional — can also be configured in the Admin UI after first login):
    ```bash
@@ -39,13 +44,13 @@ A self-hosted Python web application that orchestrates real-time, streaming back
 
 ### Option 1: Docker Compose (Recommended)
 
-The production [Dockerfile](./Dockerfile) and [docker-compose.yml](./docker-compose.yml) run AI-Debate as a non-root user with a persistent SQLite/secret-key volume (`ai_debate_data`) and `restart: unless-stopped` so it starts automatically whenever the computer boots:
+The production [Dockerfile](./Dockerfile) and [docker-compose.yml](./docker-compose.yml) run ai-debate as a non-root user with a persistent SQLite/secret-key volume (`ai_debate_data`) and `restart: unless-stopped` so it starts automatically whenever the computer boots:
 
 ```bash
 # Ensure Docker itself starts on boot (Linux)
 sudo systemctl enable --now docker
 
-# Build and start AI-Debate in the background
+# Build and start ai-debate in the background
 docker compose up -d --build
 
 # Check health & logs
@@ -70,20 +75,20 @@ docker run -d \
 
 ### Option 2: Native Linux `systemd` Service (Without Docker)
 
-To run `python run.py` directly on startup via `systemd`, replace `/path/to/AI-Debate` and `<your-user>` below:
+To run `python run.py` directly on startup via `systemd`, replace `/path/to/ai-debate` and `<your-user>` below:
 
 ```bash
 sudo tee /etc/systemd/system/ai-debate.service > /dev/null <<'EOF'
 [Unit]
-Description=AI-Debate Web Application
+Description=ai-debate Web Application
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
 User=<your-user>
-WorkingDirectory=/path/to/AI-Debate
-ExecStart=/path/to/AI-Debate/.venv/bin/python /path/to/AI-Debate/run.py
+WorkingDirectory=/path/to/ai-debate
+ExecStart=/path/to/ai-debate/.venv/bin/python /path/to/ai-debate/run.py
 Restart=on-failure
 RestartSec=5
 Environment=PYTHONUNBUFFERED=1
@@ -108,3 +113,25 @@ When using the sandboxed dev container (`DevDockerfile`), dependencies (includin
 ## Architecture
 
 See [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) for the complete architecture, SQLite schema, openWeightGym header/error matrix, and module layout.
+
+## Backups and restore
+
+The current deployment keeps SQLite and its encryption key in the Docker volume
+`ai-debate_ai_debate_data`. Preserve the entire volume, including `.secret_key`, when taking
+a backup. A loose copy of a running SQLite database may omit WAL writes; stop the app first
+or use SQLite's backup API. A `.bak` file alone does not establish a verified backup.
+Automated encrypted backups and restore drills are part of the
+[migration plan](docs/migration.md#switchover-runbook).
+
+## Docs
+
+- [Migration plan and rollback](docs/migration.md)
+- [Standards adoption decision](docs/adr/0001-adopt-suite-standards.md)
+- [Initial conformance baseline](docs/conformance-before.json)
+- [Architecture](IMPLEMENTATION_PLAN.md)
+- [Agent rules](AGENTS.md)
+- [Changelog](CHANGELOG.md)
+
+## Owner
+
+[JPKell](https://github.com/JPKell)

@@ -65,7 +65,7 @@ function renderMode() {
   if (mode === "bootstrap") {
     heading.textContent = "Create Admin Account";
     subtitle.textContent =
-      "Welcome to AI-Debate! Create the initial administrator account to get started.";
+      "Welcome to ai-debate! Create the initial administrator account to get started.";
     submit.textContent = "Create Admin & Continue";
     switchWrap.classList.add("hidden");
   } else if (mode === "register") {

@@ -1,5 +1,5 @@
 /**
- * Purpose: Fetch wrapper for AI-Debate REST APIs with structured error normalization.
+ * Purpose: Fetch wrapper for ai-debate REST APIs with structured error normalization.
  * Role: component
  * Patterns: structured-errors
  * Depends on: none

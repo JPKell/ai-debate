@@ -33,8 +33,10 @@ def _make_config(tmp_path: Path) -> AppConfig:
 
 @pytest.mark.asyncio
 async def test_first_user_admin_bootstrap_and_user_isolation(tmp_path: Path) -> None:
+    """Check branding, bootstrap, and ownership using isolated temporary app data."""
     cfg = _make_config(tmp_path)
     app = create_app(cfg)
+    assert app.openapi()["info"]["title"] == "ai-debate"
 
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
@@ -43,6 +45,9 @@ async def test_first_user_admin_bootstrap_and_user_isolation(tmp_path: Path) -> 
             httpx.AsyncClient(transport=transport, base_url="http://test") as user_client,
             httpx.AsyncClient(transport=transport, base_url="http://test") as anon_client,
         ):
+            login_page = await anon_client.get("/login")
+            assert "ai-debate" in login_page.text
+            assert "AI-Debate" not in login_page.text
             # Unauthenticated API requests are rejected
             r_unauth = await anon_client.get("/api/debates")
             assert r_unauth.status_code == 401

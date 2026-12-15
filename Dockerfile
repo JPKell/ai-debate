@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Production container image for AI-Debate (FastAPI + SQLite WAL + Vanilla ES Modules)
+# Production container image for ai-debate (FastAPI + SQLite WAL + Vanilla ES Modules)
 #
 # Build:
 #   docker build -t ai-debate:latest .

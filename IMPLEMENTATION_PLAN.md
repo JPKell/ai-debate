@@ -1,4 +1,4 @@
-# AI-Debate — Implementation Plan
+# ai-debate — Implementation Plan
 
 A self-hosted Python web application that orchestrates real-time, streaming back-and-forth debates between two AI models served via an OpenAI-compatible openWeightGym API ([app-builder.md](./app-builder.md)).
 
@@ -41,7 +41,7 @@ flowchart LR
 ## 3. Project Layout (Mapped to `.agents/RULES.md` Roles)
 
 ```text
-AI-Debate/
+ai-debate/
 ├── app/
 │   ├── main.py                       # FastAPI entrypoint, lifespan, static/template mounting (role: router)
 │   ├── config.py                     # Env settings, data dir, secret key management (role: util)

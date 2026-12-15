@@ -1,4 +1,4 @@
-"""Single-command launcher for the AI-Debate MVP server."""
+"""Single-command launcher for the ai-debate MVP server."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from app.config import load_config
 def main() -> None:
     """Load configuration from .env and run Uvicorn."""
     cfg = load_config()
-    print(f"Starting AI-Debate at http://{cfg.host}:{cfg.port} -> openWeightGym: {cfg.owg_base_url}")
+    print(f"Starting ai-debate at http://{cfg.host}:{cfg.port} -> openWeightGym: {cfg.owg_base_url}")
     uvicorn.run(
         "app.main:app",
         host=cfg.host,

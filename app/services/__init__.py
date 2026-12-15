@@ -1,5 +1,5 @@
 """
-Purpose: Package marker for AI-Debate domain services and stateless streaming utilities.
+Purpose: Package marker for ai-debate domain services and stateless streaming utilities.
 Role: service
 Patterns: service-layer
 Depends on: none

@@ -102,7 +102,7 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
             await oidc_service.aclose()
             await llm_client.aclose()
 
-    application = FastAPI(title="AI-Debate", version="0.2.0", lifespan=lifespan)
+    application = FastAPI(title="ai-debate", version="0.2.0", lifespan=lifespan)
 
     @application.exception_handler(AppError)
     async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:

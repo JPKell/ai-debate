@@ -1,5 +1,5 @@
 """
-Purpose: Package marker for the AI-Debate backend application.
+Purpose: Package marker for the ai-debate backend application.
 Role: util
 Patterns: none
 Depends on: none

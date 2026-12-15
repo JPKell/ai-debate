@@ -1,5 +1,5 @@
 {
-  "project_name": "AI-Debate",
+  "project_name": "ai-debate",
   "source_dirs": ["app", "tests"],
   "header_required_dirs": ["app"],
   "ignore_dirs": [

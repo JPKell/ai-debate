@@ -44,7 +44,7 @@ def parse_dotenv(env_path: Path) -> dict[str, str]:
 
 @dataclass(frozen=True)
 class AppConfig:
-    """Immutable runtime configuration for AI-Debate.
+    """Immutable runtime configuration for ai-debate.
 
     Parameters:
         owg_protocol: HTTP protocol for openWeightGym (`http` or `https`).
