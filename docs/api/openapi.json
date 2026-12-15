@@ -1,0 +1,2677 @@
+{
+  "components": {
+    "schemas": {
+      "ActiveTurnSnapshot": {
+        "description": "In-progress streaming turn state used to catch up reconnecting SSE clients.",
+        "properties": {
+          "content": {
+            "default": "",
+            "title": "Content",
+            "type": "string"
+          },
+          "debate_id": {
+            "title": "Debate Id",
+            "type": "string"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "speaker": {
+            "enum": [
+              "A",
+              "B",
+              "narrator"
+            ],
+            "title": "Speaker",
+            "type": "string"
+          },
+          "started_at_ms": {
+            "title": "Started At Ms",
+            "type": "integer"
+          },
+          "status_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Hint"
+          },
+          "thinking": {
+            "default": "",
+            "title": "Thinking",
+            "type": "string"
+          },
+          "turn_index": {
+            "title": "Turn Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "debate_id",
+          "turn_index",
+          "speaker",
+          "model_id",
+          "started_at_ms"
+        ],
+        "title": "ActiveTurnSnapshot",
+        "type": "object"
+      },
+      "CompactionRecord": {
+        "description": "Persisted context compaction summary covering messages through `through_message_id`.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "debate_id": {
+            "title": "Debate Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "summarizer_model_id": {
+            "title": "Summarizer Model Id",
+            "type": "string"
+          },
+          "summary_text": {
+            "title": "Summary Text",
+            "type": "string"
+          },
+          "through_message_id": {
+            "title": "Through Message Id",
+            "type": "string"
+          },
+          "trigger_reason": {
+            "enum": [
+              "auto",
+              "manual",
+              "context_too_small"
+            ],
+            "title": "Trigger Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "debate_id",
+          "through_message_id",
+          "summary_text",
+          "summarizer_model_id",
+          "trigger_reason",
+          "created_at"
+        ],
+        "title": "CompactionRecord",
+        "type": "object"
+      },
+      "ContinueRequest": {
+        "description": "Request payload to extend limits and resume a debate that reached its limit.",
+        "properties": {
+          "add_seconds": {
+            "anyOf": [
+              {
+                "maximum": 3600.0,
+                "minimum": 10.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Add Seconds"
+          },
+          "add_turns": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Add Turns"
+          }
+        },
+        "title": "ContinueRequest",
+        "type": "object"
+      },
+      "CustomPromptCreate": {
+        "description": "Payload to create a saved custom prompt preset.",
+        "properties": {
+          "content": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "style_category": {
+            "default": "custom",
+            "enum": [
+              "cooperative",
+              "adversarial",
+              "explorative",
+              "custom"
+            ],
+            "title": "Style Category",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ],
+        "title": "CustomPromptCreate",
+        "type": "object"
+      },
+      "CustomPromptUpdate": {
+        "description": "Payload to update an existing saved custom prompt preset.",
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "style_category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cooperative",
+                  "adversarial",
+                  "explorative",
+                  "custom"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style Category"
+          }
+        },
+        "title": "CustomPromptUpdate",
+        "type": "object"
+      },
+      "DebateCreate": {
+        "description": "Request payload for creating a new debate.",
+        "properties": {
+          "auto_compact_threshold": {
+            "default": 0.78,
+            "maximum": 0.98,
+            "minimum": 0.3,
+            "title": "Auto Compact Threshold",
+            "type": "number"
+          },
+          "first_speaker": {
+            "default": "A",
+            "enum": [
+              "A",
+              "B",
+              "random"
+            ],
+            "title": "First Speaker",
+            "type": "string"
+          },
+          "keep_recent_turns": {
+            "default": 4,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Keep Recent Turns",
+            "type": "integer"
+          },
+          "model_a_config": {
+            "$ref": "#/components/schemas/ModelParticipantConfig"
+          },
+          "model_b_config": {
+            "$ref": "#/components/schemas/ModelParticipantConfig"
+          },
+          "narrator_cadence_mode": {
+            "default": "every_turn",
+            "enum": [
+              "every_turn",
+              "every_n",
+              "random_1_to_n"
+            ],
+            "title": "Narrator Cadence Mode",
+            "type": "string"
+          },
+          "narrator_cadence_n": {
+            "default": 1,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Narrator Cadence N",
+            "type": "integer"
+          },
+          "narrator_config": {
+            "$ref": "#/components/schemas/NarratorConfig"
+          },
+          "narrator_enabled": {
+            "default": false,
+            "title": "Narrator Enabled",
+            "type": "boolean"
+          },
+          "scene_prompt": {
+            "default": "",
+            "maxLength": 8000,
+            "title": "Scene Prompt",
+            "type": "string"
+          },
+          "show_thinking": {
+            "default": true,
+            "title": "Show Thinking",
+            "type": "boolean"
+          },
+          "time_limit_seconds": {
+            "anyOf": [
+              {
+                "maximum": 7200.0,
+                "minimum": 10.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Seconds"
+          },
+          "title": {
+            "default": "Untitled Debate",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "turn_limit": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "title": "Turn Limit"
+          }
+        },
+        "title": "DebateCreate",
+        "type": "object"
+      },
+      "DebateDetail": {
+        "description": "Full debate response including transcript messages, compactions, and active streaming snapshot.",
+        "properties": {
+          "active_turn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActiveTurnSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "compactions": {
+            "items": {
+              "$ref": "#/components/schemas/CompactionRecord"
+            },
+            "title": "Compactions",
+            "type": "array"
+          },
+          "debate": {
+            "$ref": "#/components/schemas/DebateRecord"
+          },
+          "global_active_debate_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Global Active Debate Id"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageRecord"
+            },
+            "title": "Messages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "debate",
+          "messages"
+        ],
+        "title": "DebateDetail",
+        "type": "object"
+      },
+      "DebateRecord": {
+        "description": "Persisted debate configuration and runtime state.",
+        "properties": {
+          "auto_compact_threshold": {
+            "default": 0.78,
+            "title": "Auto Compact Threshold",
+            "type": "number"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "elapsed_active_seconds": {
+            "default": 0.0,
+            "title": "Elapsed Active Seconds",
+            "type": "number"
+          },
+          "first_speaker": {
+            "default": "A",
+            "enum": [
+              "A",
+              "B",
+              "random"
+            ],
+            "title": "First Speaker",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "keep_recent_turns": {
+            "default": 4,
+            "title": "Keep Recent Turns",
+            "type": "integer"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "message_count": {
+            "default": 0,
+            "title": "Message Count",
+            "type": "integer"
+          },
+          "model_a_config": {
+            "$ref": "#/components/schemas/ModelParticipantConfig"
+          },
+          "model_a_ctx_guaranteed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model A Ctx Guaranteed"
+          },
+          "model_a_ctx_loaded": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model A Ctx Loaded"
+          },
+          "model_a_ctx_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model A Ctx Max"
+          },
+          "model_b_config": {
+            "$ref": "#/components/schemas/ModelParticipantConfig"
+          },
+          "model_b_ctx_guaranteed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model B Ctx Guaranteed"
+          },
+          "model_b_ctx_loaded": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model B Ctx Loaded"
+          },
+          "model_b_ctx_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model B Ctx Max"
+          },
+          "narrator_cadence_mode": {
+            "default": "every_turn",
+            "enum": [
+              "every_turn",
+              "every_n",
+              "random_1_to_n"
+            ],
+            "title": "Narrator Cadence Mode",
+            "type": "string"
+          },
+          "narrator_cadence_n": {
+            "default": 1,
+            "title": "Narrator Cadence N",
+            "type": "integer"
+          },
+          "narrator_config": {
+            "$ref": "#/components/schemas/NarratorConfig"
+          },
+          "narrator_ctx_guaranteed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrator Ctx Guaranteed"
+          },
+          "narrator_ctx_loaded": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrator Ctx Loaded"
+          },
+          "narrator_ctx_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrator Ctx Max"
+          },
+          "narrator_enabled": {
+            "default": false,
+            "title": "Narrator Enabled",
+            "type": "boolean"
+          },
+          "narrator_turns_until_next": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrator Turns Until Next"
+          },
+          "resolved_first_speaker": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A",
+                  "B"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved First Speaker"
+          },
+          "scene_prompt": {
+            "default": "",
+            "title": "Scene Prompt",
+            "type": "string"
+          },
+          "show_thinking": {
+            "default": true,
+            "title": "Show Thinking",
+            "type": "boolean"
+          },
+          "status": {
+            "default": "draft",
+            "enum": [
+              "draft",
+              "running",
+              "paused",
+              "limit_reached",
+              "stopped",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "time_limit_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Seconds"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "turn_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "title": "Turn Limit"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DebateRecord",
+        "type": "object"
+      },
+      "DebateUpdate": {
+        "description": "Partial update payload for editing debate settings in draft or mid-debate.",
+        "properties": {
+          "auto_compact_threshold": {
+            "anyOf": [
+              {
+                "maximum": 0.98,
+                "minimum": 0.3,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Compact Threshold"
+          },
+          "first_speaker": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A",
+                  "B",
+                  "random"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Speaker"
+          },
+          "keep_recent_turns": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep Recent Turns"
+          },
+          "model_a_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelParticipantConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model_b_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelParticipantConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "narrator_cadence_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "every_turn",
+                  "every_n",
+                  "random_1_to_n"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrator Cadence Mode"
+          },
+          "narrator_cadence_n": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrator Cadence N"
+          },
+          "narrator_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NarratorConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "narrator_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrator Enabled"
+          },
+          "scene_prompt": {
+            "anyOf": [
+              {
+                "maxLength": 8000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scene Prompt"
+          },
+          "show_thinking": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Thinking"
+          },
+          "time_limit_seconds": {
+            "anyOf": [
+              {
+                "maximum": 7200.0,
+                "minimum": 10.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Seconds"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "turn_limit": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Limit"
+          }
+        },
+        "title": "DebateUpdate",
+        "type": "object"
+      },
+      "ForkRequest": {
+        "description": "Request payload for duplicating a debate configuration.",
+        "properties": {
+          "swap_sides": {
+            "default": false,
+            "title": "Swap Sides",
+            "type": "boolean"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "ForkRequest",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InterjectRequest": {
+        "description": "Request payload for injecting a moderator message into a debate.",
+        "properties": {
+          "content": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "InterjectRequest",
+        "type": "object"
+      },
+      "MessageRecord": {
+        "description": "Persisted debate message (Model A, Model B, or Moderator).",
+        "properties": {
+          "answered_model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered Model Id"
+          },
+          "answered_node": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered Node"
+          },
+          "completion_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Tokens"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "debate_id": {
+            "title": "Debate Id",
+            "type": "string"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "finish_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finish Reason"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "loadcoach_request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loadcoach Request Id"
+          },
+          "loaded_context_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loaded Context Tokens"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "prompt_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Tokens"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "sender": {
+            "enum": [
+              "A",
+              "B",
+              "narrator",
+              "moderator"
+            ],
+            "title": "Sender",
+            "type": "string"
+          },
+          "thinking": {
+            "default": "",
+            "title": "Thinking",
+            "type": "string"
+          },
+          "tokens_per_sec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Per Sec"
+          },
+          "turn_index": {
+            "title": "Turn Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "debate_id",
+          "turn_index",
+          "sender",
+          "content",
+          "created_at"
+        ],
+        "title": "MessageRecord",
+        "type": "object"
+      },
+      "ModelInfo": {
+        "description": "Normalized metadata for a chat-capable openWeightGym model.",
+        "properties": {
+          "context_guaranteed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Guaranteed"
+          },
+          "context_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Max"
+          },
+          "engine_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_adaptor": {
+            "default": false,
+            "title": "Is Adaptor",
+            "type": "boolean"
+          },
+          "loaded_context": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loaded Context"
+          },
+          "machines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Machines",
+            "type": "array"
+          },
+          "node_may_wake": {
+            "default": false,
+            "title": "Node May Wake",
+            "type": "boolean"
+          },
+          "owned_by": {
+            "default": "loadcoach",
+            "title": "Owned By",
+            "type": "string"
+          },
+          "reasoning_effort_levels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasoning Effort Levels",
+            "type": "array"
+          },
+          "supports_reasoning_effort": {
+            "default": false,
+            "title": "Supports Reasoning Effort",
+            "type": "boolean"
+          },
+          "supports_streaming": {
+            "default": true,
+            "title": "Supports Streaming",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ModelInfo",
+        "type": "object"
+      },
+      "ModelParticipantConfig": {
+        "description": "Configuration for one debating participant (Model A or Model B).",
+        "properties": {
+          "conviction": {
+            "default": "firm",
+            "enum": [
+              "immovable",
+              "firm",
+              "balanced",
+              "flexible",
+              "synthesis"
+            ],
+            "title": "Conviction",
+            "type": "string"
+          },
+          "custom_prompt": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Custom Prompt",
+            "type": "string"
+          },
+          "dialogue_only": {
+            "default": false,
+            "title": "Dialogue Only",
+            "type": "boolean"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Label",
+            "type": "string"
+          },
+          "max_tokens": {
+            "default": 2048,
+            "maximum": 32768.0,
+            "minimum": 32.0,
+            "title": "Max Tokens",
+            "type": "integer"
+          },
+          "model_id": {
+            "default": "",
+            "maxLength": 256,
+            "title": "Model Id",
+            "type": "string"
+          },
+          "no_self_narration": {
+            "default": false,
+            "title": "No Self Narration",
+            "type": "boolean"
+          },
+          "no_thoughts_as_actions": {
+            "default": false,
+            "title": "No Thoughts As Actions",
+            "type": "boolean"
+          },
+          "reasoning_effort": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoning Effort"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "side": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Side",
+            "type": "string"
+          },
+          "style": {
+            "default": "adversarial",
+            "enum": [
+              "cooperative",
+              "adversarial",
+              "explorative",
+              "custom"
+            ],
+            "title": "Style",
+            "type": "string"
+          },
+          "system_prompt_override": {
+            "default": "",
+            "maxLength": 8000,
+            "title": "System Prompt Override",
+            "type": "string"
+          },
+          "temperature": {
+            "default": 0.7,
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Temperature",
+            "type": "number"
+          },
+          "thinking_mode": {
+            "default": "default",
+            "enum": [
+              "default",
+              "off",
+              "on"
+            ],
+            "title": "Thinking Mode",
+            "type": "string"
+          },
+          "top_p": {
+            "default": 0.95,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Top P",
+            "type": "number"
+          }
+        },
+        "title": "ModelParticipantConfig",
+        "type": "object"
+      },
+      "ModelsOut": {
+        "properties": {
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelInfo"
+            },
+            "title": "Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "models"
+        ],
+        "title": "ModelsOut",
+        "type": "object"
+      },
+      "NarratorConfig": {
+        "description": "Configuration for the optional 3rd Action Narrator model.",
+        "properties": {
+          "label": {
+            "default": "Narrator",
+            "maxLength": 80,
+            "title": "Label",
+            "type": "string"
+          },
+          "max_tokens": {
+            "default": 1024,
+            "maximum": 32768.0,
+            "minimum": 32.0,
+            "title": "Max Tokens",
+            "type": "integer"
+          },
+          "model_id": {
+            "default": "",
+            "maxLength": 256,
+            "title": "Model Id",
+            "type": "string"
+          },
+          "reasoning_effort": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoning Effort"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "system_prompt": {
+            "default": "",
+            "maxLength": 8000,
+            "title": "System Prompt",
+            "type": "string"
+          },
+          "temperature": {
+            "default": 0.7,
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Temperature",
+            "type": "number"
+          },
+          "thinking_mode": {
+            "default": "default",
+            "enum": [
+              "default",
+              "off",
+              "on"
+            ],
+            "title": "Thinking Mode",
+            "type": "string"
+          },
+          "top_p": {
+            "default": 0.95,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Top P",
+            "type": "number"
+          }
+        },
+        "title": "NarratorConfig",
+        "type": "object"
+      },
+      "PreferencesPatch": {
+        "properties": {
+          "density": {
+            "anyOf": [
+              {
+                "enum": [
+                  "comfortable",
+                  "compact"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Density"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "system",
+                  "light",
+                  "dark"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "show_thinking_default": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Thinking Default"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "enum": [
+                  "hearth",
+                  "ember",
+                  "sandstone",
+                  "moss",
+                  "sage",
+                  "tide",
+                  "harbour",
+                  "dusk",
+                  "heather",
+                  "rosewood",
+                  "galaxy",
+                  "paper",
+                  "graphite",
+                  "slate",
+                  "ash",
+                  "steel"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          }
+        },
+        "title": "PreferencesPatch",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "ai-debate",
+    "version": "0.3.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/admin/force-stop": {
+      "post": {
+        "operationId": "force_stop_api_v1_admin_force_stop_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Force Stop",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/v1/admin/settings": {
+      "get": {
+        "operationId": "admin_settings_api_v1_admin_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Settings",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/v1/admin/status": {
+      "get": {
+        "operationId": "admin_status_api_v1_admin_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Status",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/v1/admin/test-connection": {
+      "post": {
+        "operationId": "test_connection_api_v1_admin_test_connection_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Test Connection",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/v1/debates": {
+      "get": {
+        "description": "List only the person's debates with an opaque newest-first cursor.",
+        "operationId": "list_debates_api_v1_debates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Debates",
+        "tags": [
+          "debates"
+        ]
+      },
+      "post": {
+        "description": "Create a new draft debate owned by the authenticated user.",
+        "operationId": "create_debate_api_v1_debates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DebateCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Debate",
+        "tags": [
+          "debates"
+        ]
+      }
+    },
+    "/api/v1/debates/{debate_id}": {
+      "delete": {
+        "description": "Stop (if running) and delete a debate owned by the current user.",
+        "operationId": "delete_debate_api_v1_debates__debate_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "debate_id",
+            "required": true,
+            "schema": {
+              "title": "Debate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Debate",
+        "tags": [
+          "debates"
+        ]
+      },
+      "get": {
+        "description": "Return a single debate, its transcript messages, compactions, and any live turn snapshot.",
+        "operationId": "get_debate_api_v1_debates__debate_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "debate_id",
+            "required": true,
+            "schema": {
+              "title": "Debate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Debate",
+        "tags": [
+          "debates"
+        ]
+      },
+      "patch": {
+        "description": "Update debate settings or participant configurations.",
+        "operationId": "update_debate_api_v1_debates__debate_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "debate_id",
+            "required": true,
+            "schema": {
+              "title": "Debate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DebateUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Debate",
+        "tags": [
+          "debates"
+        ]
+      }
+    },
+    "/api/v1/debates/{debate_id}/compact": {
+      "post": {
+        "description": "Trigger manual context compaction immediately (when idle) or queue for next turn (when running).",
+        "operationId": "compact_debate_api_v1_debates__debate_id__compact_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "debate_id",
+            "required": true,
+            "schema": {
+              "title": "Debate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Compact Debate Api V1 Debates  Debate Id  Compact Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compact Debate",
+        "tags": [
+          "debates"
+        ]
+      }
+    },
+    "/api/v1/debates/{debate_id}/continue": {
+      "post": {
+        "description": "Add turns or time to a debate that hit its limit and resume running.",
+        "operationId": "continue_debate_api_v1_debates__debate_id__continue_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "debate_id",
+            "required": true,
+            "schema": {
+              "title": "Debate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContinueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Continue Debate",
+        "tags": [
+          "debates"
+        ]
+      }
+    },
+    "/api/v1/debates/{debate_id}/export": {
+      "get": {
+        "description": "Export a debate transcript as Markdown or JSON.",
+        "operationId": "export_debate_api_v1_debates__debate_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "debate_id",
+            "required": true,
+            "schema": {
+              "title": "Debate Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "md",
+              "enum": [
+                "md",
+                "json"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_thinking",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Thinking",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_stats",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Stats",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Export Debate Api V1 Debates  Debate Id  Export Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Debate",
+        "tags": [
+          "debates"
+        ]
+      }
+    },
+    "/api/v1/debates/{debate_id}/fork": {
+      "post": {
+        "description": "Duplicate a debate's configuration into a new draft debate with optional side swap.",
+        "operationId": "fork_debate_api_v1_debates__debate_id__fork_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "debate_id",
+            "required": true,
+            "schema": {
+              "title": "Debate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fork Debate",
+        "tags": [
+          "debates"
+        ]
+      }
+    },
+    "/api/v1/debates/{debate_id}/interject": {
+      "post": {
+        "description": "Inject a moderator message immediately (if idle) or queue for the next turn (if running).",
+        "operationId": "interject_api_v1_debates__debate_id__interject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "debate_id",
+            "required": true,
+            "schema": {
+              "title": "Debate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterjectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Interject Api V1 Debates  Debate Id  Interject Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Interject",
+        "tags": [
+          "debates"
+        ]
+      }
+    },
+    "/api/v1/debates/{debate_id}/pause": {
+      "post": {
+        "description": "Pause the running debate.",
+        "operationId": "pause_debate_api_v1_debates__debate_id__pause_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "debate_id",
+            "required": true,
+            "schema": {
+              "title": "Debate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pause Debate",
+        "tags": [
+          "debates"
+        ]
+      }
+    },
+    "/api/v1/debates/{debate_id}/resume": {
+      "post": {
+        "description": "Resume a paused or errored debate.",
+        "operationId": "resume_debate_api_v1_debates__debate_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "debate_id",
+            "required": true,
+            "schema": {
+              "title": "Debate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume Debate",
+        "tags": [
+          "debates"
+        ]
+      }
+    },
+    "/api/v1/debates/{debate_id}/start": {
+      "post": {
+        "description": "Start a draft or paused debate.",
+        "operationId": "start_debate_api_v1_debates__debate_id__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "debate_id",
+            "required": true,
+            "schema": {
+              "title": "Debate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Debate",
+        "tags": [
+          "debates"
+        ]
+      }
+    },
+    "/api/v1/debates/{debate_id}/stop": {
+      "post": {
+        "description": "Stop the debate.",
+        "operationId": "stop_debate_api_v1_debates__debate_id__stop_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "debate_id",
+            "required": true,
+            "schema": {
+              "title": "Debate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop Debate",
+        "tags": [
+          "debates"
+        ]
+      }
+    },
+    "/api/v1/debates/{debate_id}/stream": {
+      "get": {
+        "description": "Open a live Server-Sent Events stream for a debate owned by the authenticated user.",
+        "operationId": "stream_debate_api_v1_debates__debate_id__stream_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "debate_id",
+            "required": true,
+            "schema": {
+              "title": "Debate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stream Debate",
+        "tags": [
+          "debates"
+        ]
+      }
+    },
+    "/api/v1/models": {
+      "get": {
+        "operationId": "listModels",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Models",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/v1/preferences": {
+      "get": {
+        "operationId": "preferences_api_v1_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Preferences",
+        "tags": [
+          "workspace"
+        ]
+      },
+      "patch": {
+        "operationId": "update_preferences_api_v1_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Preferences",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/v1/presets": {
+      "get": {
+        "operationId": "presets_api_v1_presets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Presets",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/v1/preview": {
+      "post": {
+        "description": "Compose the exact prompts locally; never call a model or persist the draft.",
+        "operationId": "preview_prompt_api_v1_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DebateCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Prompt",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/v1/prompts": {
+      "get": {
+        "operationId": "prompts_api_v1_prompts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Prompts",
+        "tags": [
+          "workspace"
+        ]
+      },
+      "post": {
+        "operationId": "create_prompt_api_v1_prompts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomPromptCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Prompt",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/api/v1/prompts/{prompt_id}": {
+      "delete": {
+        "operationId": "delete_prompt_api_v1_prompts__prompt_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prompt_id",
+            "required": true,
+            "schema": {
+              "title": "Prompt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Prompt",
+        "tags": [
+          "workspace"
+        ]
+      },
+      "patch": {
+        "operationId": "update_prompt_api_v1_prompts__prompt_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prompt_id",
+            "required": true,
+            "schema": {
+              "title": "Prompt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomPromptUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Prompt",
+        "tags": [
+          "workspace"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "logout_auth_logout_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Logout",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/session": {
+      "get": {
+        "operationId": "session_info_auth_session_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Session Info Auth Session Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Session Info",
+        "tags": [
+          "auth"
+        ]
+      }
+    }
+  }
+}

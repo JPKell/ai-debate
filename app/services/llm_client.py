@@ -577,6 +577,8 @@ class OpenWeightGymClient:
                             loadcoach_request_id=meta.get("loadcoach_request_id"),
                         )
 
+                    if isinstance(chunk.get("id"),str):
+                        meta["response_id"] = chunk["id"]
                     usage = chunk.get("usage")
                     if isinstance(usage, dict):
                         if isinstance(usage.get("prompt_tokens"), int):
@@ -649,6 +651,8 @@ class OpenWeightGymClient:
         meta: dict[str, Any],
     ) -> AsyncIterator[StreamEvent]:
         data = json.loads(raw_body.decode("utf-8", errors="replace"))
+        if isinstance(data.get("id"),str):
+            meta["response_id"] = data["id"]
         choices = data.get("choices") or []
         choice = choices[0] if choices else {}
         message = choice.get("message") or {}

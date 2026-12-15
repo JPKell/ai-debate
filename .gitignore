@@ -232,3 +232,12 @@ __marimo__/
 *.db-wal
 data/
 
+
+# Suite local tools and deployment material
+secrets/
+*.pem
+*.key
+*.sqlite
+*.sqlite3
+web/node_modules/
+web/dist/

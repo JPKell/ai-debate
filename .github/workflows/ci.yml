@@ -1,0 +1,83 @@
+# docs/testing.md and docs/dependencies.md: tests, scans and conformance on every push,
+# and scans weekly even without changes.
+#
+# galaxy-standards is private (decision 27), and this repo's own GITHUB_TOKEN cannot read it.
+# Two repository secrets give read-only access (galaxy-standards docs/ci.md sets them up):
+#   SUITE_GIT_TOKEN  fine-grained token, Contents: read on JPKell/galaxy-standards only (uv, conformance)
+#   SUITE_NPM_TOKEN  classic token, read:packages only (the @jpkell npm packages)
+name: ci
+on:
+  push:
+  pull_request:
+  schedule: [{cron: "0 6 * * 1"}]
+
+permissions:
+  contents: read
+
+env:
+  SUITE_GIT_TOKEN: ${{ secrets.SUITE_GIT_TOKEN }}
+  NODE_AUTH_TOKEN: ${{ secrets.SUITE_NPM_TOKEN }}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      # TEST-002: a throwaway Postgres for the tests.
+      postgres:
+        image: postgres:18
+        env: {POSTGRES_PASSWORD: test, POSTGRES_DB: app_test}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:test@127.0.0.1:5432/app_test
+    steps:
+      - uses: actions/checkout@v5
+      - name: Read access to galaxy-standards
+        run: scripts/ci-git-access.sh
+      - uses: astral-sh/setup-uv@v7
+        with: {version: "0.13.0"}
+      - uses: actions/setup-node@v5
+        with: {node-version: "24", registry-url: "https://npm.pkg.github.com", scope: "@jpkell"}
+      - run: uv sync --frozen
+      - run: make lint-python
+      - run: uv run pytest -q
+      - run: npm ci && npm run build && npm test --if-present
+        working-directory: web
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run python scripts/browser_check.py
+      - name: OpenAPI is committed and current
+        run: uv run app openapi && uv run python scripts/generate-client.py && git diff --exit-code docs/api/openapi.json web/src/api.ts
+
+  scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with: {fetch-depth: 0}
+      - uses: astral-sh/setup-uv@v7
+        with: {version: "0.13.0"}
+      # The suite-* packages come from galaxy-standards, not PyPI, so they are left out of the
+      # audit; their own dependencies are still listed (uv export flattens the tree).
+      - name: Python dependency audit
+        shell: bash
+        run: |
+          uvx pip-audit --strict --disable-pip --no-deps -r <(uv export --frozen --no-dev --no-emit-project \
+            --no-emit-package suite-backend-common --no-emit-package suite-auth --no-emit-package suite-schemas)
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: web
+      - uses: gitleaks/gitleaks-action@v2
+        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
+      - name: Image scan
+        env: {GITHUB_TOKEN: "${{ secrets.SUITE_GIT_TOKEN }}"}
+        run: |
+          docker build --secret id=npm_token,env=NODE_AUTH_TOKEN --secret id=github_token,env=GITHUB_TOKEN -t app:ci .
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed app:ci
+
+  conformance:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Read access to galaxy-standards
+        run: scripts/ci-git-access.sh
+      - uses: astral-sh/setup-uv@v7
+        with: {version: "0.13.0"}
+      - run: uvx --from "git+https://github.com/JPKell/galaxy-standards@conformance-v0.1.7#subdirectory=tools/conformance" suite-conformance .

@@ -1,0 +1,70 @@
+[project]
+name = "ai-debate"
+version = "0.3.0"
+description = "Streaming model debates on the suite stack."
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "suite-backend-common",
+  "suite-auth",
+  "suite-schemas",
+  "uvicorn[standard]>=0.38,<1",
+  "alembic>=1.17,<2",
+  "httpx>=0.28,<1",
+  "jinja2>=3.1,<4",
+  "cryptography>=44",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "pytest-asyncio>=1.3",
+    "ruff>=0.14",
+    "mypy>=1.19",
+    "httpx2",
+    "playwright>=1.56,<2",
+]
+
+# Shared code is installed, never copied: pinned git tags of suite-standards.
+[tool.uv.sources]
+suite-backend-common = { git = "https://github.com/JPKell/galaxy-standards", tag = "backend-common-v0.1.4", subdirectory = "packages/backend-common/python" }
+suite-auth = { git = "https://github.com/JPKell/galaxy-standards", tag = "auth-v0.1.2", subdirectory = "packages/auth-client/python" }
+suite-schemas = { git = "https://github.com/JPKell/galaxy-standards", tag = "schemas-v0.1.0", subdirectory = "packages/schemas/python" }
+
+[project.scripts]
+app = "app.suite.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-p no:logging"
+
+[tool.ruff]
+line-length = 120
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "BLE", "SIM"]
+ignore = ["B008", "E501"]  # Preserve readable prompt/header text and legacy parity tests.
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S107"]
+"scripts/browser_check.py" = ["S101"]
+# Legacy implementation remains as the rollback/parity reference until migration closes.
+"app/config.py" = ["S104"]
+"app/security.py" = ["BLE001"]
+"app/services/oidc.py" = ["BLE001", "S112"]
+"app/repositories/users_repo.py" = ["S105"]
+"app/repositories/settings_repo.py" = ["SIM108"]  # Retained legacy parity reference.
+"app/services/debate_manager.py" = ["S311"]
+"app/suite/manager.py" = ["S311"]  # Speaker/narrator randomness is not cryptographic.
+
+[tool.uv]
+# suite-auth's own path link to backend-common resolves to auth's tag; this pins the one copy
+# everyone uses. Keep it on the same backend-common tag as the dependency above.
+override-dependencies = [
+  "suite-backend-common @ git+https://github.com/JPKell/galaxy-standards@backend-common-v0.1.4#subdirectory=packages/backend-common/python",
+]

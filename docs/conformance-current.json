@@ -1,94 +1,10 @@
 {
   ".": [
     {
-      "check": "DOC-006",
-      "level": "error",
-      "message": "docs/contracts.md is missing",
-      "file": null,
-      "excepted": null
-    },
-    {
-      "check": "API-002",
-      "level": "error",
-      "message": "docs/api/openapi.json is not committed",
-      "file": null,
-      "excepted": null
-    },
-    {
-      "check": "SECURITY-011",
-      "level": "error",
-      "message": "SECURITY.md is missing",
-      "file": null,
-      "excepted": null
-    },
-    {
       "check": "DOC-007",
       "level": "error",
       "message": "standards.lock is missing",
       "file": null,
-      "excepted": null
-    },
-    {
-      "check": "STACK-PY",
-      "level": "error",
-      "message": "requirements.txt without pyproject.toml; use uv (pyproject.toml + uv.lock)",
-      "file": null,
-      "excepted": null
-    },
-    {
-      "check": "STACK-WEB",
-      "level": "error",
-      "message": "web/package.json is missing; frontends are React 19 + Vite + @jpkell/ui (decision 3)",
-      "file": null,
-      "excepted": null
-    },
-    {
-      "check": "CFG-003",
-      "level": "error",
-      "message": "OWG_API_KEY holds a secret; use OWG_API_KEY_FILE",
-      "file": ".env.example:6",
-      "excepted": null
-    },
-    {
-      "check": "DOCKER-001",
-      "level": "error",
-      "message": "base image python:3.12-slim-bookworm is not pinned by digest",
-      "file": "Dockerfile",
-      "excepted": null
-    },
-    {
-      "check": "DOCKER-001",
-      "level": "error",
-      "message": "base image python:3.12-slim-bookworm is not an approved base (python:3.13-slim-trixie, node:24-trixie-slim, ghcr.io/astral-sh/uv)",
-      "file": "Dockerfile",
-      "excepted": null
-    },
-    {
-      "check": "DOCKER-004",
-      "level": "error",
-      "message": "service ai-debate publishes ${AI_DEBATE_PORT:-8008}:8008 beyond loopback",
-      "file": "compose.yaml",
-      "excepted": null
-    },
-    {
-      "check": "DOCKER-005",
-      "level": "error",
-      "message": "service ai-debate lacks read_only: true, cap_drop: [ALL], no-new-privileges, user: 10001:10001",
-      "file": "compose.yaml",
-      "excepted": null
-    },
-    {
-      "check": "DOCKER-006",
-      "level": "error",
-      "message": "service ai-debate uses a :latest image",
-      "file": "compose.yaml",
-      "excepted": null
-    },
-    {
-      "check": "LOG-001",
-      "level": "warning",
-      "message": "print() in app code; use logging",
-      "file": "run.py:13",
       "excepted": null
     }
   ]

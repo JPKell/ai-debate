@@ -1,0 +1,81 @@
+# docs/docker.md. Rename `ai-debate` and set the registered port and subnet (docs/ports.md):
+# port 420NN → network 10.89.NN.0/24, gateway 10.89.NN.1. The ai-debate uses 42002 → 10.89.2.
+name: ai-debate
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  user: "10001:10001"
+  init: true
+  pids_limit: 256
+  logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+
+# Internal services listen on the host-only address 10.88.0.1 (ops/host/setup.sh).
+x-hosts: &hosts
+  - postgres.suite.internal:10.88.0.1
+  - nats.suite.internal:10.88.0.1
+
+x-env: &env
+  APP_NAME: ai-debate
+  PUBLIC_URL: https://ai-debate.jpk.sh
+  ENV: prod
+  LOG_LEVEL: info
+  DATA_DIR: /data
+  OIDC_ISSUER: https://auth.jpk.sh
+  OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-owg_Dh688b1O2ouVr3M7CcOUlA}  # retain the registered client
+  OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
+  OIDC_SCOPES: openid profile email groups owg-models
+  SESSION_SECRET_FILE: /run/secrets/session_secret
+  SUITE_API_URL: https://turnstile.suite.internal:8442
+  SUITE_EVENTS_URL: tls://nats.suite.internal:4222
+  SUITE_EVENTS_CREDS_FILE: /run/secrets/nats_creds
+  SUITE_CA_FILE: /run/secrets/suite_ca
+
+services:
+  migrate:
+    <<: *hardening
+    image: ai-debate:${APP_VERSION:-current}   # `make deploy` tags the image it ships as current; the nightly backup uses it
+    command: ["app", "migrate"]
+    restart: "no"
+    environment:
+      <<: *env
+      DATABASE_URL_FILE: /run/secrets/database_url_migrate
+    secrets: [database_url_migrate, suite_ca, session_secret]
+    extra_hosts: *hosts
+    networks: [app]
+
+  app:
+    <<: *hardening
+    image: ai-debate:${APP_VERSION:-current}   # `make deploy` tags the image it ships as current; the nightly backup uses it
+    build: {context: ., args: {APP_VERSION: "${APP_VERSION:-dev}"}, secrets: [npm_token, github_token]}
+    restart: unless-stopped
+    depends_on: {migrate: {condition: service_completed_successfully}}
+    ports: ["127.0.0.1:${HOST_PORT:-42002}:8080"]   # loopback only; nginx publishes it
+    mem_limit: 512m
+    environment:
+      <<: *env
+      DATABASE_URL_FILE: /run/secrets/database_url
+      FORWARDED_ALLOW_IPS: 10.89.2.1   # the network gateway nginx connects through
+    secrets: [database_url, oidc_client_secret, session_secret, nats_creds, suite_ca]
+    volumes:
+      - /srv/suite/ai-debate/data:/data
+      - /srv/suite/ai-debate/backup:/backup
+      - /srv/suite/ai-debate/certs:/run/certs:ro   # step-ca client certificate, renewed on the host
+    extra_hosts: *hosts
+    networks: [app]
+
+networks:
+  app:
+    ipam: {config: [{subnet: 10.89.2.0/24, gateway: 10.89.2.1}]}
+
+secrets:
+  database_url: {file: /srv/suite/secrets/ai-debate/database_url}
+  database_url_migrate: {file: /srv/suite/secrets/ai-debate/database_url_migrate}
+  oidc_client_secret: {file: /srv/suite/secrets/ai-debate/oidc_client_secret}
+  session_secret: {file: /srv/suite/secrets/ai-debate/session_secret}
+  nats_creds: {file: /srv/suite/secrets/ai-debate/nats_creds}
+  suite_ca: {file: /srv/suite/secrets/suite_ca.crt}
+  npm_token: {environment: NODE_AUTH_TOKEN}
+  github_token: {environment: GITHUB_TOKEN}

@@ -1,137 +1,97 @@
 # ai-debate
 
-A self-hosted Python web application that orchestrates real-time, streaming back-and-forth debates between two AI models served via an OpenAI-compatible **openWeightGym** API.
+ai-debate streams a conversation between two AI models through openWeightGym, with moderator
+interjections, an optional action narrator and context compaction. You can pause, resume,
+extend, fork and export debates while keeping each person's history and private thinking separate.
 
-The canonical repository is [JPKell/ai-debate](https://github.com/JPKell/ai-debate), checked out
-at `~/repos/ai-debate`. Migration to galaxy-standards 0.1.7 has begun with a
-[plan for review](docs/migration.md). The current app still uses SQLite and vanilla JS;
-full standards compliance and the production switchover are pending.
-
-## Features
-
-- **Live Streaming 2-Model Arena**: 3-column responsive workspace (Model A | Debate Feed + Moderator Bar | Model B) with collapsible Debates History drawer and mobile slide-over panels.
-- **Dynamic openWeightGym Discovery**: Fetches chat-capable models from `GET /v1/models`, displaying `guaranteed–max` context windows, live `loaded_context`, node status (`Node may wake`), streaming capability, adaptor guards, and per-model `reasoning_effort` levels.
-- **Thinking Controls & Auto-Collapse**: Per-model thinking mode (`Model default`, `On`, `Off`) and reasoning effort selectors; parses both `delta.reasoning_content` and inline `<think>...</think>` blocks, streaming live and auto-collapsing once answer tokens begin.
-- **Rich Prompt Composition & Roleplay Controls**: Style presets (`Adversarial`, `Cooperative`, `Explorative`, `Custom` with per-user saved presets), 5 conviction levels (`Immovable` → `Synthesis-seeking`), Side/Position, per-debater roleplay rules (**Talk to other model only**, **No thoughts as actions**, **Let Narrator describe actions**), live Composed System Prompt preview with optional manual override, and strict role-flipped history (private thinking is never leaked to any model).
-- **Optional 3rd Action Narrator Model**: Enable a third model to narrate physical actions and scene beats between debater turns with configurable cadence: **After every turn** (`A → Action → B → Action`), **Every N turns**, or **Random `randint(1, N)` turns** (narrator beats do not consume the A/B debater turn limit).
-- **Context Compaction (Auto + Manual + Reactive)**: Live context meters on both panels, automatic rolling summarization before hitting active context limits, manual **Compact** trigger, and reactive recovery on HTTP `400 context_too_small`.
-- **Global Single-Debate Lock & Reconnection**: Enforces at most one active debate globally (`409 Conflict` with same-user jump link and cross-user redaction), buffers in-progress streams for seamless refresh/reconnection, and provides Admin emergency force-stop.
-- **Multi-User Auth & Admin Console**: First registered user becomes `admin`; `scrypt` password hashing, signed `HttpOnly` sessions, Fernet-encrypted API key at rest, Test Connection, optional openWeightGym headers (`X-Suite-Application`, `X-LoadCoach-Priority`, `X-LoadCoach-Sensitivity`, `X-LoadCoach-Log: off`, `X-Suite-Node`, `X-Turnstile-No-Wake`), and user management.
-- **Controls, Forking, Export & Themes**: Start / Pause / Resume / Stop / Continue (`+5 Turns`, `+10 Turns`, `+5 Min`, Custom), Moderator interjections, Duplicate or Fork & Swap Sides, Markdown/JSON export with thinking/stats toggles, and 5 switchable themes (`Obsidian`, `Daylight`, `Midnight Neon`, `Warm Paper`, `Forest Terminal`).
+![The debate workspace in the suite's dark theme](docs/screenshot-dark.png)
 
 ## Run it locally
 
-1. **Configure environment** (optional — can also be configured in the Admin UI after first login):
-   ```bash
-   cp .env.example .env
-   # Edit .env with your OWG_PROTOCOL / OWG_HOST / OWG_PORT / OWG_API_KEY
-   ```
+The migration branch uses Python 3.13, uv, Node 24 and Docker for disposable Postgres tests.
+Install the pinned dependencies with `uv sync --frozen` and `npm ci --prefix web`. The suite
+packages are private: use read-only GitHub repository/package access as described in
+`~/repos/galaxy-standards/docs/ci.md`; never put tokens in command arguments or files in git.
 
-2. **Install dependencies**:
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
-
-3. **Run the server**:
-   ```bash
-   python run.py
-   ```
-   Open `http://127.0.0.1:8008` in your browser (override bind host/port/data dir via `AI_DEBATE_HOST`, `AI_DEBATE_PORT`, `AI_DEBATE_DATA_DIR`). The first account you register becomes the **Admin**, where you can configure and test your openWeightGym endpoint under **Admin**.
-
-## Production Deployment & Auto-Start on Boot
-
-### Option 1: Docker Compose (Recommended)
-
-The production [Dockerfile](./Dockerfile) and [docker-compose.yml](./docker-compose.yml) run ai-debate as a non-root user with a persistent SQLite/secret-key volume (`ai_debate_data`) and `restart: unless-stopped` so it starts automatically whenever the computer boots:
-
-```bash
-# Ensure Docker itself starts on boot (Linux)
-sudo systemctl enable --now docker
-
-# Build and start ai-debate in the background
-docker compose up -d --build
-
-# Check health & logs
-docker compose ps
-docker compose logs -f ai-debate
+```sh
+make test
+npm --prefix web run build
+make browser
 ```
 
-Or with plain `docker run`:
+The browser check runs the real backend and CSP with synthetic suite sessions, fake model
+streams and an isolated database. It requires Chromium (`uv run playwright install chromium`).
+It does not use production identities, model capacity or user content.
 
-```bash
-docker build -t ai-debate:latest .
-docker run -d \
-  --name ai-debate \
-  --restart unless-stopped \
-  -p 8008:8008 \
-  -v ai-debate-data:/app/data \
-  --env-file .env \
-  ai-debate:latest
-```
+For interactive development, configure file-backed secrets and an issuer client for your
+HTTPS development hostname, then run `make dev` and `npm --prefix web run dev`. Proxy that
+hostname to Vite on loopback port 5173; Vite proxies API/auth requests to backend port 8080.
+Register `/api/auth/sso/callback` on the development OIDC client. HTTPS is required for the
+suite's Secure host-only session cookie. Run `uv run app migrate` against the development
+Postgres database before opening the app.
 
-> **Note:** `--env-file .env` is optional—you can omit it and configure your openWeightGym host, port, and encrypted API key directly in the **Admin** panel after creating your initial admin account at `http://<host>:8008`.
+## Configure it
 
-### Option 2: Native Linux `systemd` Service (Without Docker)
+[.env.example](.env.example) lists the suite environment variables. Load them into your
+process environment; settings do not read a secret-bearing `.env` file. Credentials use
+`*_FILE` variables and come from suite-secrets. No local registration or password store is
+installed by `app.suite.main`.
 
-To run `python run.py` directly on startup via `systemd`, replace `/path/to/ai-debate` and `<your-user>` below:
+The model endpoint is `SUITE_API_URL` (Turnstile); every model request uses the signed-in
+person's token with S2 sensitivity. Nonsecret priority/node defaults use the
+`AI_DEBATE_` prefix. Secrets and identity configuration are managed centrally; the admin
+panel retains connection testing and global force-stop.
 
-```bash
-sudo tee /etc/systemd/system/ai-debate.service > /dev/null <<'EOF'
-[Unit]
-Description=ai-debate Web Application
-After=network-online.target
-Wants=network-online.target
+The suite provides theme, light/dark mode and density controls. The approved legacy mappings
+are Obsidian → Steel dark, Daylight → Steel light, Midnight Neon → Galaxy dark, Warm Paper →
+Paper light and Forest Terminal → Moss dark. The importer retains the original preference.
 
-[Service]
-Type=simple
-User=<your-user>
-WorkingDirectory=/path/to/ai-debate
-ExecStart=/path/to/ai-debate/.venv/bin/python /path/to/ai-debate/run.py
-Restart=on-failure
-RestartSec=5
-Environment=PYTHONUNBUFFERED=1
+## Deploy it
 
-[Install]
-WantedBy=multi-user.target
-EOF
+**Production still serves the previous SQLite app on port 8008.** The migration branch is
+for review and testing until the owner approves the [switchover runbook](docs/migration.md).
+Do not run `make deploy` for the first migration without the reviewed data report and approval.
 
-sudo systemctl daemon-reload
-sudo systemctl enable --now ai-debate
-sudo systemctl status ai-debate
-```
+The target [compose.yaml](compose.yaml) binds `127.0.0.1:42002:8080`, uses a dedicated
+`10.89.2.0/24` network, runs as UID 10001 and mounts `/srv/suite/ai-debate/{data,backup,certs}`.
+nginx keeps `https://aidebate.jpk.sh`. The image uses digest-pinned Python 3.13 and Node 24
+stages. Its entry point is `app.suite.main:app`, with one worker for the global debate lock.
 
-## Running Tests
-
-```bash
-pytest -q
-```
-
-When using the sandboxed dev container (`DevDockerfile`), dependencies (including Playwright & Chromium for browser E2E audits) are pre-installed in `/opt/app-venv`, and Tool-First Dev MCP checks (`run_tests`, `lint_and_headers`, `index_status`) run via `/opt/dev-tools-venv`.
-
-## Architecture
-
-See [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) for the complete architecture, SQLite schema, openWeightGym header/error matrix, and module layout.
+Before a push, run `make ci`. GitHub Actions additionally scans git history and the image.
+Set its read-only `SUITE_GIT_TOKEN` and `SUITE_NPM_TOKEN` through the standards repository's
+`ops/github/set-ci-secrets.sh ai-debate` script. After a reviewed deployment, tag its image
+`ai-debate:current` so the nightly backup job uses the deployed version.
 
 ## Backups and restore
 
-The current deployment keeps SQLite and its encryption key in the Docker volume
-`ai-debate_ai_debate_data`. Preserve the entire volume, including `.secret_key`, when taking
-a backup. A loose copy of a running SQLite database may omit WAL writes; stop the app first
-or use SQLite's backup API. A `.bak` file alone does not establish a verified backup.
-Automated encrypted backups and restore drills are part of the
-[migration plan](docs/migration.md#switchover-runbook).
+The suite CLI provides `app backup <directory>`, `app restore <snapshot-directory>`,
+`app migrate`, `app openapi` and `app move-v1 <old-db> <owner-map.json> <report.json>`.
+Backup writes a Postgres 18 dump, `/data` archive and SHA-256 manifest. Restore verifies the
+manifest first; run it only in maintenance mode with the migrate role. Host jobs encrypt
+snapshots with age before copying them off-site. An off-site restore drill is a deployment
+closeout gate, not yet completed by this branch.
+
+The legacy data is in `ai-debate_ai_debate_data`. Preserve the entire volume, including
+`.secret_key`, the SQLite database and its backup. Never copy a live SQLite file directly:
+use its backup API or stop the old app first. The importer opens the snapshot read-only,
+requires verified owner mappings, refuses a nonempty destination and compares content hashes.
+Its report and all snapshots stay outside git. Keep the old container/image/data until the
+owner approves removal after the off-site restore drill.
 
 ## Docs
 
-- [Migration plan and rollback](docs/migration.md)
-- [Standards adoption decision](docs/adr/0001-adopt-suite-standards.md)
-- [Initial conformance baseline](docs/conformance-before.json)
-- [Architecture](IMPLEMENTATION_PLAN.md)
-- [Agent rules](AGENTS.md)
-- [Changelog](CHANGELOG.md)
+- [Migration plan, rehearsal and rollback](docs/migration.md)
+- [Security and exposure](SECURITY.md)
+- [API](docs/api/openapi.json) and [generated TypeScript client](web/src/api.ts)
+- [Private objects, SSE and outbox contracts](docs/contracts.md)
+- [Adoption decision](docs/adr/0001-adopt-suite-standards.md)
+- [Light](docs/screenshot-light.png) and [mobile](docs/screenshot-mobile.png) screenshots
+- [Changelog](CHANGELOG.md) and [agent rules](AGENTS.md)
+- [Legacy architecture reference](IMPLEMENTATION_PLAN.md)
+
+The original backend, templates and static files remain as parity/rollback references.
+The copied project-dev tooling and its hooks are retired; use the Makefile checks.
 
 ## Owner
 
-[JPKell](https://github.com/JPKell)
+[JPKell](https://github.com/JPKell) · [repository](https://github.com/JPKell/ai-debate)

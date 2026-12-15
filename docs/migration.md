@@ -1,7 +1,7 @@
 # Migrating ai-debate to suite-standards 0.1.7
 
-Status: **plan ready for owner review**. Written 2026-12-15. Backend, frontend and production
-conversion have not started. Follow `~/repos/galaxy-standards/docs/migrating.md` in order.
+Status: **approved, implementation in progress**. Owner approved 2026-12-15.
+Production conversion has not started; the legacy container remains healthy. Follow `~/repos/galaxy-standards/docs/migrating.md` in order.
 Source baseline: galaxy-standards commit `ff771539e47aa0c7633286b07daf988000542c6c`.
 
 Keep every feature and behaviour, including streaming, moderator controls, narrator cadence,
@@ -150,3 +150,42 @@ reviewed backup with the owner. Image rollback alone does not roll back database
 - Confirm the callback compatibility approach after issuer registration is checked.
 - Approve new dependencies/schema changes before installation, and production switchover
   separately after rehearsal and CI pass.
+
+
+## Implementation evidence (2026-12-15)
+
+- Baseline `dedac77` was pushed to the renamed `JPKell/ai-debate` repository. Work is on
+  `suite-0.1.7`; production still runs its original image and volume.
+- New entry point: `app.suite.main:app`. Python 3.13, installed tagged suite packages,
+  async Postgres repositories, frozen Alembic revision, suite-auth, API v1, outbox,
+  versioned prompts, structured errors and generated OpenAPI/client are implemented.
+- React workspace builds with the original model, narrator, moderation, compaction, fork,
+  export and history controls. Theme mapping was separately approved by the owner.
+- All 68 Python tests pass, including the actual Postgres backup/restore round trip and
+  refusal of a tampered manifest. Python lint and TypeScript build pass; both Vitest
+  streaming/reconnection tests pass.
+- Private rehearsal used SQLite's backup API and a separate disposable Postgres database.
+  Counts matched: users 1, debates 1, app_settings 1, messages/compactions/custom_prompts 0.
+  Every imported content hash matched. Sessions and pending OIDC states intentionally expire.
+  `/tmp/ai-debate-rehearsal/report.json` contains the detailed private report; it is not in git.
+- A review image built successfully; Python/npm audits found no known vulnerabilities.
+  Trivy found no fixable high/critical vulnerabilities in that review image.
+- Browser smoke reached streaming/narrator, moderator, compaction, JSON export, theme
+  persistence, reconnect and mobile drawers. It found blocked styles injected by the shared
+  Radix controls. A per-request style nonce is prepared for owner review; no policy change
+  has been enabled without the app-specific decision required by Galaxy decision 37.
+- GitHub Actions has no suite secrets yet. The owner was asked to run
+  `~/repos/galaxy-standards/ops/github/set-ci-secrets.sh ai-debate` through its hidden prompts.
+- No server provisioning, nginx edit, production switchover, old-artifact removal or off-site
+  restore drill has been performed.
+
+The nonsecret live issuer metadata was checked: the registered callback is already
+`https://aidebate.jpk.sh/api/auth/sso/callback`. The new compose file preserves the existing
+client ID by default (override `OIDC_CLIENT_ID` for a separate development client), and the
+compatibility adapter sends both authorization and token exchange to that same callback.
+
+`make ci` was run before saving this work. It passes lint, all 68 Python tests, frontend
+build and both Vitest tests, then stops at the real-CSP browser gate because of the shared
+style sheets described in proposed ADR 0002. `make check` currently reports only the missing
+`standards.lock`; it is deliberately withheld until the frontend policy decision and browser
+check are complete. This is a work-in-progress branch, not a deployable compliance claim.
