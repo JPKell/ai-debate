@@ -24,3 +24,5 @@ The app uses the standard nonce integration with no CSP exceptions. Backend-comm
 pinned to 0.1.5; the app browser smoke passes with zero console/CSP errors. CI secrets are
 now configured. Production switchover still requires its separate approval and operational
 checks in the migration plan.
+
+- CI installs Postgres 18 backup tools to match the disposable test database and runtime image.

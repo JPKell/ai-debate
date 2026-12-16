@@ -40,6 +40,12 @@ jobs:
         with: {node-version: "24", registry-url: "https://npm.pkg.github.com", scope: "@jpkell"}
       - run: uv sync --frozen
       - run: make lint-python
+      - name: Postgres 18 backup tools
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client-18
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
       - run: uv run pytest -q
       - run: npm ci && npm run build && npm test --if-present
         working-directory: web

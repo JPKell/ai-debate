@@ -21,7 +21,8 @@ make browser
 
 The browser check runs the real backend and CSP with synthetic suite sessions, fake model
 streams and an isolated database. It requires Chromium (`uv run playwright install chromium`).
-It does not use production identities, model capacity or user content.
+It does not use production identities, model capacity or user content. To refresh the
+committed documentation screenshots deliberately, use `UPDATE_SCREENSHOTS=1 make browser`.
 
 For interactive development, configure file-backed secrets and an issuer client for your
 HTTPS development hostname, then run `make dev` and `npm --prefix web run dev`. Proxy that

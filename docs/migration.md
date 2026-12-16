@@ -219,3 +219,8 @@ negative controls. No app-specific CSP exception was used.
 Source releases: `JPKell/galaxy-standards` tag `v0.1.8`, backend-common-v0.1.5,
 conformance-v0.1.8; published npm package `@jpkell/ui@0.1.3`. Production still uses the
 original image; operational switchover remains unperformed and requires separate approval.
+
+
+GitHub CI initially caught a runner mismatch: its default pg_dump was 16 while the test
+server is 18. The workflow now installs the Postgres 18 client and puts its binaries first
+on PATH, matching the runtime image. The real backup/restore test is retained unchanged.

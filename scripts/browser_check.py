@@ -173,7 +173,8 @@ async def check():
                 await page.get_by_role("option", name="Light", exact=True).click()
                 await page.get_by_role("button", name="Close", exact=True).click()
                 await expect(page.locator("html")).to_have_attribute("data-mode", "light")
-                await page.screenshot(path="docs/screenshot-light.png", full_page=True)
+                if os.environ.get("UPDATE_SCREENSHOTS") == "1":
+                    await page.screenshot(path="docs/screenshot-light.png", full_page=True)
                 await page.get_by_role("button", name="Preferences", exact=True).click()
                 await page.get_by_label("Light or dark", exact=True).click()
                 async with page.expect_response(
@@ -185,7 +186,8 @@ async def check():
                 ):
                     await page.get_by_role("option", name="Dark", exact=True).click()
                 await page.get_by_role("button", name="Close", exact=True).click()
-                await page.screenshot(path="docs/screenshot-dark.png", full_page=True)
+                if os.environ.get("UPDATE_SCREENSHOTS") == "1":
+                    await page.screenshot(path="docs/screenshot-dark.png", full_page=True)
                 await page.reload()
                 await expect(page.get_by_text("Moderator direction", exact=True)).to_be_visible()
                 await expect(page.locator("html")).to_have_attribute("data-mode", "dark")
@@ -200,7 +202,8 @@ async def check():
                 assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
                     "Mobile page overflows"
                 )
-                await page.screenshot(path="docs/screenshot-mobile.png", full_page=True)
+                if os.environ.get("UPDATE_SCREENSHOTS") == "1":
+                    await page.screenshot(path="docs/screenshot-mobile.png", full_page=True)
                 assert not errors, errors
                 await browser.close()
                 logging.getLogger(__name__).info(
