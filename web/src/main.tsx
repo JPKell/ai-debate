@@ -1,19 +1,30 @@
-import { SessionProvider } from '@jpkell/auth-client';
-import { ThemeProvider, ToastProvider, TooltipProvider } from '@jpkell/ui';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { App } from './App';
-import './main.css';
+import { SessionProvider } from "@jpkell/auth-client";
+import { ThemeProvider, ToastProvider, TooltipProvider } from "@jpkell/ui";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import "./main.css";
 
-const queries = new QueryClient({ defaultOptions: { queries: { retry: (n, e) => n < 3 && (e as { isWaiting?: boolean }).isWaiting === true } } });
+const queries = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (n, e) =>
+        n < 3 && (e as { isWaiting?: boolean }).isWaiting === true,
+    },
+  },
+});
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider app="ai-debate" defaultDensity="comfortable">
       <SessionProvider>
         <QueryClientProvider client={queries}>
-          <TooltipProvider><ToastProvider><App /></ToastProvider></TooltipProvider>
+          <TooltipProvider>
+            <ToastProvider>
+              <App />
+            </ToastProvider>
+          </TooltipProvider>
         </QueryClientProvider>
       </SessionProvider>
     </ThemeProvider>

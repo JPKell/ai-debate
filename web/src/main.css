@@ -7,5 +7,13 @@
 /* No colours, sizes or fonts here: tokens only (UI-001). */
 
 @source "../node_modules/@jpkell/ui/dist";
-.workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-@media (min-width: 80rem) { .workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); } }
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+@media (min-width: 80rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
