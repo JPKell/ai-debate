@@ -1,6 +1,6 @@
 # Security: ai-debate
 
-Last reviewed: 2026-12-15. Suite migration target: 0.1.7. Production still runs the legacy
+Last reviewed: 2026-12-16. Suite migration target: 0.1.8. Production still runs the legacy
 container until the owner approves the switchover in [the migration plan](docs/migration.md).
 
 ## Data and threat model
@@ -62,3 +62,12 @@ image findings, real-issuer sign-in, data rehearsal, owner approval and the rest
 ## Not backed up
 
 `/tmp`, rebuilt `web/dist` assets and installed packages. User content and `/data` are included.
+
+
+## Shared UI CSP
+
+Use the standard response nonce through `@jpkell/ui` 0.1.3 and backend-common 0.1.5.
+Select, dialog, menu and drawer style sheets carry the response nonce. No app-specific
+CSP override is installed; other style elements, inline style attributes and scripts stay
+blocked. The shared browser contract verifies the negative controls, and the app smoke
+requires zero console/CSP errors. See ADR 0002 and Galaxy decision 39.

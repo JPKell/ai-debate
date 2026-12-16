@@ -39,7 +39,7 @@ The owner approved the [migration plan](docs/migration.md) on 2026-12-15, includ
 dependencies/schema and theme mapping. Source decisions live in
 `~/repos/galaxy-standards/audit/decisions.md`; do not contradict one without a new owner decision.
 Before changing structure, styling, auth, logging, Docker or docs, read the matching file in
-`~/repos/galaxy-standards/docs/`. The target is 0.1.7. `standards.lock` records the validated
+`~/repos/galaxy-standards/docs/`. The target is 0.1.8. `standards.lock` records the validated
 code baseline; live deployment and operational verification are separate gates in the plan.
 
 To update the standards: read CHANGELOG migration notes in order, update pinned packages,

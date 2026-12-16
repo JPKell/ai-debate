@@ -1,11 +1,3 @@
 {
-  ".": [
-    {
-      "check": "DOC-007",
-      "level": "error",
-      "message": "standards.lock is missing",
-      "file": null,
-      "excepted": null
-    }
-  ]
+  ".": []
 }

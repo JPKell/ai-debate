@@ -1,4 +1,4 @@
-# Migrating ai-debate to suite-standards 0.1.7
+# Migrating ai-debate to suite-standards 0.1.8
 
 Status: **approved, implementation in progress**. Owner approved 2026-12-15.
 Production conversion has not started; the legacy container remains healthy. Follow `~/repos/galaxy-standards/docs/migrating.md` in order.
@@ -189,3 +189,33 @@ build and both Vitest tests, then stops at the real-CSP browser gate because of 
 style sheets described in proposed ADR 0002. `make check` currently reports only the missing
 `standards.lock`; it is deliberately withheld until the frontend policy decision and browser
 check are complete. This is a work-in-progress branch, not a deployable compliance claim.
+
+
+## Shared CSP resolution (2026-12-16)
+
+The owner approved a central fix reusable by other apps (Galaxy decision 39). Standards
+0.1.8 and `@jpkell/ui` 0.1.3 are released; backend-common is pinned to 0.1.5 and conformance
+to 0.1.8. The original branch name `suite-0.1.7` is retained.
+
+The helper reads the backend's fresh response nonce before React mounts. Select's viewport
+and scroll-lock sheets use their supported nonce APIs. There is no bundler global,
+`csp_extra`, unsafe-inline or app-specific policy exception. ADR 0002 supersedes the earlier
+proposal. The shared desktop/mobile browser contract proves untrusted styles, style
+attributes and scripts remain blocked; ai-debate's full browser smoke now also passes.
+
+Both CI secret names were verified present. The current validation command is `make ci`;
+standards.lock records the code baseline at 0.1.8 after conformance checks. Production
+provisioning, switchover and the off-site restore drill remain separate operational gates.
+
+
+## Validation after the shared release (2026-12-16)
+
+`make ci` passes in full: Python lint/format, 68 Python tests, frontend build, 2 Vitest tests,
+generated OpenAPI/client freshness, actual-CSP browser smoke, Python/npm audits and
+conformance 0.1.8 (zero errors and zero warnings). The shared package's own browser contract
+also passes desktop/mobile controls, nonce rotation and all three untrusted-code/style
+negative controls. No app-specific CSP exception was used.
+
+Source releases: `JPKell/galaxy-standards` tag `v0.1.8`, backend-common-v0.1.5,
+conformance-v0.1.8; published npm package `@jpkell/ui@0.1.3`. Production still uses the
+original image; operational switchover remains unperformed and requires separate approval.

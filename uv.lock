@@ -3,7 +3,7 @@ revision = 5
 requires-python = "==3.13.*"
 
 [manifest]
-overrides = [{ name = "suite-backend-common", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.1.4" }]
+overrides = [{ name = "suite-backend-common", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.1.5" }]
 
 [[package]]
 name = "ai-debate"
@@ -37,7 +37,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "jinja2", specifier = ">=3.1,<4" },
     { name = "suite-auth", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fauth-client%2Fpython&tag=auth-v0.1.2" },
-    { name = "suite-backend-common", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.1.4" },
+    { name = "suite-backend-common", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.1.5" },
     { name = "suite-schemas", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fschemas%2Fpython&tag=schemas-v0.1.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.38,<1" },
 ]
@@ -847,8 +847,8 @@ dependencies = [
 
 [[package]]
 name = "suite-backend-common"
-version = "0.1.4"
-source = { git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.1.4#fc115c48bfd3a50263441ba4b1923d330c96707c" }
+version = "0.1.5"
+source = { git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.1.5#c9e90ecc36b200b921bd9f89dee090fff7c82c76" }
 dependencies = [
     { name = "asyncpg" },
     { name = "fastapi" },

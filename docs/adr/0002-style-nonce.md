@@ -1,23 +1,23 @@
-# 2. Allow nonce-protected style sheets for suite controls
+# 2. Use the shared UI's standard CSP integration
 
-Status: **proposed; awaiting owner approval**. Date: 2026-12-15.
+Status: **accepted**. Date: 2026-12-16. Supersedes the proposed app-specific exception.
 
 ## Context
 
-The real-CSP browser test found that the suite's Radix select/dialog controls inject two
-style sheets through react-style-singleton. The default `style-src 'self'` blocks them.
-Galaxy decision 37 requires an app-specific decision before a CSP exception is enabled.
+The browser check found that shared Radix controls injected unnonced viewport and scroll-lock
+style sheets. The owner asked for a central fix reusable by other apps, and approved extending
+the shared implementation, template and browser contract. Galaxy decision 39 records that.
 
-## Proposed decision
+## Decision
 
-Use `suite_common.create_app(..., style_nonce=True)` and place its per-request
-`__CSP_NONCE__` placeholder in an index.html meta tag. Before rendering React, pass that nonce
-to react-style-singleton through its supported `__webpack_nonce__` global. Only style sheets
-bearing the unpredictable request nonce are permitted. Do not allow inline style attributes,
-inline scripts, unsafe-eval or remote scripts.
+Use suite-standards 0.1.8 and `@jpkell/ui` 0.1.3. Enable backend `style_nonce=True`, place the
+per-response nonce placeholder in the csp-nonce meta tag, and call the shared
+`configureStyleNonce()` helper before mounting React. Select's viewport and scroll-lock
+sheets receive the same nonce through their supported APIs. Do not use a bundler global.
 
 ## Consequences
 
-The browser test must pass with zero CSP/console errors after the change. This is narrower
-than Jot's approved style-attribute exception. Until approved, the production policy is
-unchanged and the migration remains blocked at its frontend browser gate.
+No app-specific CSP relaxation or `csp_extra` override is introduced. Untrusted style sheets,
+style attributes and inline scripts remain blocked. The shared browser contract tests those
+negative controls; ai-debate's own browser smoke must also pass with zero console/CSP errors.
+The nonce is fresh per response and is never persisted in browser storage.

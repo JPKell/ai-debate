@@ -57,7 +57,7 @@ def build(settings: Settings | None = None, engine=None, llm_client=None) -> Fas
             await llm.aclose()
             await engine.dispose()
 
-    app = create_app(settings, checks=checks, lifespan=lifespan, background=background)
+    app = create_app(settings, checks=checks, lifespan=lifespan, background=background, style_nonce=True)
     app.state.sessions = sessions
     app.state.rate_buckets = {}
     app.state.debates_repo = repo

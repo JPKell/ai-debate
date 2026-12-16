@@ -1,10 +1,12 @@
 import { SessionProvider } from "@jpkell/auth-client";
-import { ThemeProvider, ToastProvider, TooltipProvider } from "@jpkell/ui";
+import { configureStyleNonce, ThemeProvider, ToastProvider, TooltipProvider } from "@jpkell/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./main.css";
+
+configureStyleNonce();
 
 const queries = new QueryClient({
   defaultOptions: {

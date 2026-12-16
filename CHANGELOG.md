@@ -19,6 +19,8 @@ These changes do not migrate production data or change the public URL.
 - Add a read-only SQLite importer with verified hashes, backup/restore CLI, hardened review
   image, CI scaffold and 68 passing Python tests. The original deployment stays intact.
 
-The browser gate is still blocked by the shared controls' injected style sheets; proposed
-ADR 0002 needs owner approval for nonce-protected sheets. CI needs the two read-only suite
-secrets. Do not switch production or claim full compliance until those gates are closed.
+The shared style-sheet issue is resolved by suite-standards 0.1.8 and `@jpkell/ui` 0.1.3.
+The app uses the standard nonce integration with no CSP exceptions. Backend-common is
+pinned to 0.1.5; the app browser smoke passes with zero console/CSP errors. CI secrets are
+now configured. Production switchover still requires its separate approval and operational
+checks in the migration plan.
