@@ -132,14 +132,9 @@ Never use `--remove-orphans` or delete volumes during this move.
 
 ## Rollback
 
-The `ai-debate-pre-suite` container and `ai-debate:latest`/`ai-debate:pre-suite` images were
-removed at the owner's request on 2026-12-22, so a quick `docker start` rollback no longer
-exists. The original volume `ai-debate_ai_debate_data` and the private snapshot in
-`/srv/suite/ai-debate/legacy` remain. To go back, rebuild the legacy image from `7ddabee` (the commit
-the removed image was built from; legacy `Dockerfile`/`docker-compose.yml`), stop the suite compose app, restore
-`default.bak-ai-debate-20261221` and `tunnel.bak-ai-debate-20261221` in
-`/etc/nginx/sites-available`, disable `suite-ai-debate`, validate/reload nginx, and start the
-legacy app on the original volume. Validate `/api/health` and public sign-in.
+There is no rollback to the legacy app: at the owner's request on 2026-12-22 its container,
+images, volume `ai-debate_ai_debate_data` and every snapshot were deleted. Recovery uses the
+suite app's own backups (`app restore`, `docs/backups.md`) and image rollback (`make rollback`).
 
 After any new writes, stop and back up the new app first. Do not return to stale SQLite
 silently. Reconcile the new writes through a tested reverse/export process or restore a
@@ -258,8 +253,9 @@ full with zero conformance warnings.
   `*.bak-ai-debate-20261221`) and `ops/nginx/install.sh ai-debate` installed
   `suite-ai-debate`. LAN, tunnel and public routes return 200; login uses
   `https://aidebate.jpk.sh/auth/callback`; the old callback returns 404.
-- Old container and images removed on 2026-12-22 at the owner's request; the volume and
-  snapshot are kept.
+- Removed at the owner's request on 2026-12-22: the old container and images, the volume
+  `ai-debate_ai_debate_data`, the `/srv/suite/ai-debate/legacy` snapshot and the staged move
+  input, and the `ai-debate:suite-review` image. The move report is kept.
 
-Still open: owner sign-in smoke test, manual run of the nightly backup, off-site restore drill,
-and approval to delete the legacy volume and snapshot.
+Still open: owner sign-in smoke test, manual run of the nightly backup and the off-site restore
+drill.

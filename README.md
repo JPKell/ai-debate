@@ -74,13 +74,9 @@ manifest first; run it only in maintenance mode with the migrate role. Host jobs
 snapshots with age before copying them off-site. An off-site restore drill is a deployment
 closeout gate that is still outstanding.
 
-The legacy data is in `ai-debate_ai_debate_data`. Preserve the entire volume, including
-`.secret_key`, the SQLite database and its backup. Never copy a live SQLite file directly:
-use its backup API or stop the old app first. The importer opens the snapshot read-only,
-requires verified owner mappings, refuses a nonempty destination and compares content hashes.
-Its report and all snapshots stay outside git. The old container and image were removed at the
-owner's request on 2026-12-22. The volume and the private snapshot in
-`/srv/suite/ai-debate/legacy` are kept until the owner approves removing them.
+The legacy SQLite app, its container, image, volume and snapshots were removed at the
+owner's request on 2026-12-22 after the verified move. `app move-v1` remains for reference;
+its report stays outside git.
 
 ## Docs
 
