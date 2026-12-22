@@ -21,8 +21,7 @@ installed by the suite entry point.
 
 | Port or route | Access |
 |---|---|
-| Current `0.0.0.0:8008` | Legacy deployment, pending approved switch |
-| Target `127.0.0.1:42002` → container `8080` | nginx publishes `https://aidebate.jpk.sh` |
+| `127.0.0.1:42002` → container `8080` | nginx publishes `https://aidebate.jpk.sh` |
 | `/health`, `/health/ready` | Public; no user data, secrets or private dependency hostnames |
 | `/auth/*` | Suite OIDC and session flow; unsafe operations enforce CSRF |
 | `/api/v1/*` | Signed-in people; own objects only |
