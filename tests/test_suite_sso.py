@@ -1,4 +1,4 @@
-"""Real suite cookies, PKCE, callback compatibility and CSRF with a fake issuer."""
+"""Real suite cookies, PKCE, the standard /auth/callback and CSRF with a fake issuer."""
 
 import base64
 import hashlib
@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from test_suite_backend import suite_client  # noqa: F401
 
 
-def test_suite_sso_legacy_callback_and_csrf(suite_client):  # noqa: F811 - imported pytest fixture
+def test_suite_sso_standard_callback_and_csrf(suite_client):  # noqa: F811 - imported pytest fixture
     app = suite_client.raw_app
     auth = app.state.suite_auth
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -40,7 +40,7 @@ def test_suite_sso_legacy_callback_and_csrf(suite_client):  # noqa: F811 - impor
             return httpx.Response(200, json={"keys": [jwk]})
         if request.url.path == "/token":
             form = parse_qs(request.content.decode())
-            assert form["redirect_uri"] == ["https://aidebate.test/api/auth/sso/callback"]
+            assert form["redirect_uri"] == ["https://aidebate.test/auth/callback"]
             challenge = (
                 base64.urlsafe_b64encode(hashlib.sha256(form["code_verifier"][0].encode()).digest())
                 .decode()
@@ -78,9 +78,15 @@ def test_suite_sso_legacy_callback_and_csrf(suite_client):  # noqa: F811 - impor
         login = client.get("/auth/login", follow_redirects=False)
         assert login.status_code == 302
         pending.update(parse_qs(urlsplit(login.headers["location"]).query))
-        assert pending["redirect_uri"] == ["https://aidebate.test/api/auth/sso/callback"]
-        callback = client.get(
+        assert pending["redirect_uri"] == ["https://aidebate.test/auth/callback"]
+        legacy = client.get(
             "/api/auth/sso/callback",
+            params={"code": "fake-code", "state": pending["state"][0], "iss": "https://auth.jpk.sh"},
+            follow_redirects=False,
+        )
+        assert legacy.status_code == 404, "the legacy callback alias is retired"
+        callback = client.get(
+            "/auth/callback",
             params={"code": "fake-code", "state": pending["state"][0], "iss": "https://auth.jpk.sh"},
             follow_redirects=False,
         )

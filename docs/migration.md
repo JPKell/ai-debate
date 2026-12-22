@@ -147,7 +147,7 @@ reviewed backup with the owner. Image rollback alone does not roll back database
 - Confirm the single user's OIDC ownership mapping, or provide a mapping if it is local-only.
   No user content or credential values are needed in chat.
 - Approve how the five existing themes map onto suite theme controls.
-- Confirm the callback compatibility approach after issuer registration is checked.
+- Callback: decided 2026-12-21, standard `/auth/callback` (register it before switchover).
 - Approve new dependencies/schema changes before installation, and production switchover
   separately after rehearsal and CI pass.
 
@@ -179,10 +179,12 @@ reviewed backup with the owner. Image rollback alone does not roll back database
 - No server provisioning, nginx edit, production switchover, old-artifact removal or off-site
   restore drill has been performed.
 
-The nonsecret live issuer metadata was checked: the registered callback is already
-`https://aidebate.jpk.sh/api/auth/sso/callback`. The new compose file preserves the existing
-client ID by default (override `OIDC_CLIENT_ID` for a separate development client), and the
-compatibility adapter sends both authorization and token exchange to that same callback.
+The nonsecret live issuer metadata was checked: the registered callback was
+`https://aidebate.jpk.sh/api/auth/sso/callback`. On 2026-12-21 the owner chose a coordinated
+callback registration change instead of a compatibility route: the new app uses the suite's
+standard `https://aidebate.jpk.sh/auth/callback`, like every other app, and the legacy alias is
+removed. Register the new callback on the existing client (same client ID) before switchover;
+keep the old one registered until rollback is no longer possible.
 
 `make ci` was run before saving this work. It passes lint, all 68 Python tests, frontend
 build and both Vitest tests, then stops at the real-CSP browser gate because of the shared

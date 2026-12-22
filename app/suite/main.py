@@ -65,11 +65,7 @@ def build(settings: Settings | None = None, engine=None, llm_client=None) -> Fas
     app.state.llm_client = llm
     app.state.debate_manager = manager
     auth = SuiteAuth(settings, sessions)
-    auth.issuer.redirect_uri = str(settings.public_url).rstrip("/") + "/api/auth/sso/callback"
-    auth.install(app)
-    from .callback import LegacyCallback
-
-    app.add_middleware(LegacyCallback)
+    auth.install(app)  # standard suite callback: PUBLIC_URL + /auth/callback
 
     @app.exception_handler(AppError)
     async def domain_error(request: Request, exc: AppError):

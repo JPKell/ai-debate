@@ -25,7 +25,6 @@ installed by the suite entry point.
 | Target `127.0.0.1:42002` → container `8080` | nginx publishes `https://aidebate.jpk.sh` |
 | `/health`, `/health/ready` | Public; no user data, secrets or private dependency hostnames |
 | `/auth/*` | Suite OIDC and session flow; unsafe operations enforce CSRF |
-| `/api/auth/sso/callback` | Compatibility alias to suite-auth's callback; same PKCE/state/nonce checks |
 | `/api/v1/*` | Signed-in people; own objects only |
 | `/api/v1/admin/*` | `admins` or `ai-debate-admin` issuer groups |
 | `/`, SPA assets | Public assets; data still requires sign-in |

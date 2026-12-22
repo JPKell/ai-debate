@@ -27,7 +27,7 @@ committed documentation screenshots deliberately, use `UPDATE_SCREENSHOTS=1 make
 For interactive development, configure file-backed secrets and an issuer client for your
 HTTPS development hostname, then run `make dev` and `npm --prefix web run dev`. Proxy that
 hostname to Vite on loopback port 5173; Vite proxies API/auth requests to backend port 8080.
-Register `/api/auth/sso/callback` on the development OIDC client. HTTPS is required for the
+Register `/auth/callback` on the development OIDC client. HTTPS is required for the
 suite's Secure host-only session cookie. Run `uv run app migrate` against the development
 Postgres database before opening the app.
 
