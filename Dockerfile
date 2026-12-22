@@ -29,7 +29,7 @@ FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefee
 ARG APP_VERSION=0.0.0
 LABEL org.opencontainers.image.source="https://github.com/JPKell/ai-debate" \
       org.opencontainers.image.version="${APP_VERSION}" \
-      suite.standards="0.1.8"
+      suite.standards="0.1.9"
 # postgresql-client-18 is for `app backup` and `app restore` only. `upgrade` takes Debian's security
 # fixes released after the pinned base image (DOCKER-001 pins it; trivy fails on fixable HIGHs).
 # pip is removed: the app runs from /opt/venv and never installs at run time, and pip's bundled

@@ -14,7 +14,7 @@ from . import __version__
 from .settings import Settings
 
 # The standards version this app meets; keep it the same as standards.lock.
-STANDARDS = "0.1.8"
+STANDARDS = "0.1.9"
 
 
 def _pg_env(settings: Settings) -> dict[str, str]:

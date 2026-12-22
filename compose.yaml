@@ -16,10 +16,11 @@ x-hardening: &hardening
 x-hosts: &hosts
   - postgres.suite.internal:10.88.0.1
   - nats.suite.internal:10.88.0.1
+  - turnstile.suite.internal:10.88.0.1   # Turnstile TLS (galaxy-standards decision 43)
 
 x-env: &env
   APP_NAME: ai-debate
-  PUBLIC_URL: https://ai-debate.jpk.sh
+  PUBLIC_URL: https://aidebate.jpk.sh
   ENV: prod
   LOG_LEVEL: info
   DATA_DIR: /data

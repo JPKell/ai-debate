@@ -23,7 +23,7 @@ browser:
 	url="$${TEST_DATABASE_URL:-}"; if [[ -z "$$url" ]]; then url=$$(APP=$(APP) TEST_PG_PORT=55402 ./scripts/test-db.sh); fi; TEST_DATABASE_URL="$$url" uv run python scripts/browser_check.py
 
 check:
-	uvx --from "git+https://github.com/JPKell/galaxy-standards@conformance-v0.1.8#subdirectory=tools/conformance" suite-conformance .
+	uvx --from "git+https://github.com/JPKell/galaxy-standards@conformance-v0.1.9#subdirectory=tools/conformance" suite-conformance .
 
 ci:
 	uv sync --frozen

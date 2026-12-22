@@ -26,8 +26,8 @@ dev = [
 
 # Shared code is installed, never copied: pinned git tags of suite-standards.
 [tool.uv.sources]
-suite-backend-common = { git = "https://github.com/JPKell/galaxy-standards", tag = "backend-common-v0.1.5", subdirectory = "packages/backend-common/python" }
-suite-auth = { git = "https://github.com/JPKell/galaxy-standards", tag = "auth-v0.1.2", subdirectory = "packages/auth-client/python" }
+suite-backend-common = { git = "https://github.com/JPKell/galaxy-standards", tag = "backend-common-v0.1.7", subdirectory = "packages/backend-common/python" }
+suite-auth = { git = "https://github.com/JPKell/galaxy-standards", tag = "auth-v0.1.3", subdirectory = "packages/auth-client/python" }
 suite-schemas = { git = "https://github.com/JPKell/galaxy-standards", tag = "schemas-v0.1.0", subdirectory = "packages/schemas/python" }
 
 [project.scripts]
@@ -66,5 +66,5 @@ ignore = ["B008", "E501"]  # Preserve readable prompt/header text and legacy par
 # suite-auth's own path link to backend-common resolves to auth's tag; this pins the one copy
 # everyone uses. Keep it on the same backend-common tag as the dependency above.
 override-dependencies = [
-  "suite-backend-common @ git+https://github.com/JPKell/galaxy-standards@backend-common-v0.1.5#subdirectory=packages/backend-common/python",
+  "suite-backend-common @ git+https://github.com/JPKell/galaxy-standards@backend-common-v0.1.7#subdirectory=packages/backend-common/python",
 ]
