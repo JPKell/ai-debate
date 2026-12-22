@@ -86,4 +86,4 @@ jobs:
         run: scripts/ci-git-access.sh
       - uses: astral-sh/setup-uv@v7
         with: {version: "0.13.0"}
-      - run: uvx --from "git+https://github.com/JPKell/galaxy-standards@conformance-v0.1.9#subdirectory=tools/conformance" suite-conformance .
+      - run: uvx --from "git+https://github.com/JPKell/galaxy-standards@conformance-v0.1.10#subdirectory=tools/conformance" suite-conformance .
