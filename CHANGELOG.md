@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## 2.0.1 — 2026-12-22
+
+- In production on the suite since 2026-12-22: `127.0.0.1:42002` behind the standard
+  `suite-ai-debate` nginx site, with `/health` and `/health/ready`. The legacy SQLite app on
+  8008, its container, image and data were removed after a verified move.
+- Adopt suite-standards 0.1.9: `suite-auth` 0.1.3, `suite-backend-common` 0.1.7 (client
+  certificate for Turnstile) and conformance 0.1.9; map `turnstile.suite.internal` in compose.
+- Fix `PUBLIC_URL` to the registry host `aidebate.jpk.sh`.
+- Use the suite's standard `/auth/callback`; the `/api/auth/sso/callback` alias is removed.
+
+Migration notes: register `https://aidebate.jpk.sh/auth/callback` on the OIDC client.
+
+## Before 2.0.1 (migration work)
 
 - Rename the repository, checkout and application branding to `ai-debate`.
 - Adopt agent guidance from galaxy-standards and prepare the 0.1.7 migration plan.

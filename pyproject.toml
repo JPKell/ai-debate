@@ -1,6 +1,6 @@
 [project]
 name = "ai-debate"
-version = "0.3.0"
+version = "2.0.1"
 description = "Streaming model debates on the suite stack."
 requires-python = ">=3.13,<3.14"
 dependencies = [

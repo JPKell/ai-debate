@@ -7,7 +7,7 @@ overrides = [{ name = "suite-backend-common", git = "https://github.com/JPKell/g
 
 [[package]]
 name = "ai-debate"
-version = "0.3.0"
+version = "2.0.1"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
