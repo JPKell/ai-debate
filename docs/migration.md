@@ -1,7 +1,7 @@
-# Migrating ai-debate to suite-standards 0.1.8
+# Migrating ai-debate to suite-standards 0.1.9
 
-Status: **approved, implementation in progress**. Owner approved 2026-12-15.
-Production conversion has not started; the legacy container remains healthy. Follow `~/repos/galaxy-standards/docs/migrating.md` in order.
+Status: **switched over 2026-12-22; closeout in progress**. Owner approved 2026-12-15.
+Production runs the suite app on `127.0.0.1:42002` (see [Switchover](#switchover-2026-12-22)). Follow `~/repos/galaxy-standards/docs/migrating.md` in order.
 Source baseline: galaxy-standards commit `ff771539e47aa0c7633286b07daf988000542c6c`.
 
 Keep every feature and behaviour, including streaming, moderator controls, narrator cadence,
@@ -132,10 +132,14 @@ Never use `--remove-orphans` or delete volumes during this move.
 
 ## Rollback
 
-Before the new app accepts edits, stop its compose app, restore the two saved nginx files,
-validate/reload nginx, then run `docker start ai-debate-pre-suite`. It still has the original
-volume, image and secrets on port 8008. Validate `/api/health` and public sign-in.
-Keep the renamed container name until the migration is closed; do not reuse its volume.
+The `ai-debate-pre-suite` container and `ai-debate:latest`/`ai-debate:pre-suite` images were
+removed at the owner's request on 2026-12-22, so a quick `docker start` rollback no longer
+exists. The original volume `ai-debate_ai_debate_data` and the private snapshot in
+`/srv/suite/ai-debate/legacy` remain. To go back, rebuild the legacy image from `7ddabee` (the commit
+the removed image was built from; legacy `Dockerfile`/`docker-compose.yml`), stop the suite compose app, restore
+`default.bak-ai-debate-20261221` and `tunnel.bak-ai-debate-20261221` in
+`/etc/nginx/sites-available`, disable `suite-ai-debate`, validate/reload nginx, and start the
+legacy app on the original volume. Validate `/api/health` and public sign-in.
 
 After any new writes, stop and back up the new app first. Do not return to stale SQLite
 silently. Reconcile the new writes through a tested reverse/export process or restore a
@@ -147,7 +151,7 @@ reviewed backup with the owner. Image rollback alone does not roll back database
 - Confirm the single user's OIDC ownership mapping, or provide a mapping if it is local-only.
   No user content or credential values are needed in chat.
 - Approve how the five existing themes map onto suite theme controls.
-- Callback: decided 2026-12-21, standard `/auth/callback` (register it before switchover).
+- Callback: decided 2026-12-21, standard `/auth/callback`, registered before switchover.
 - Approve new dependencies/schema changes before installation, and production switchover
   separately after rehearsal and CI pass.
 
@@ -226,3 +230,36 @@ original image; operational switchover remains unperformed and requires separate
 GitHub CI initially caught a runner mismatch: its default pg_dump was 16 while the test
 server is 18. The workflow now installs the Postgres 18 client and puts its binaries first
 on PATH, matching the runtime image. The real backup/restore test is retained unchanged.
+
+## Standards 0.1.9 (2026-12-21)
+
+Pinned `suite-auth` 0.1.3 and `suite-backend-common` 0.1.7 (client certificate for Turnstile),
+conformance 0.1.9; compose maps `turnstile.suite.internal`. `PUBLIC_URL` was corrected from
+`ai-debate.jpk.sh` to the registry host `aidebate.jpk.sh`. The owner chose the standard
+`/auth/callback`; the legacy `/api/auth/sso/callback` alias was removed. `make ci` passed in
+full with zero conformance warnings.
+
+## Switchover (2026-12-22)
+
+- Provisioned with the standard ops scripts: Postgres database `ai_debate` (runtime and
+  migrate roles, `10.89.2.0/24` only), NATS user `ai_debate`, step-ca certificate in
+  `/srv/suite/ai-debate/certs` with renewal timer. Secrets are in suite-secrets
+  (`apps/ai-debate.sops.yaml`; names only checked) and deployed to `/srv/suite/secrets/ai-debate`.
+- Rehearsal on a backup-API copy into disposable Postgres matched every count and hash.
+- With no running debate (one draft), the old container was stopped cleanly (empty WAL),
+  renamed and its data copied to `/srv/suite/ai-debate/legacy` (root, 0700).
+- `app move-v1` ran from image `ai-debate:0.3.0-5b336c3` with the snapshot mounted read-only.
+  Counts matched: users 1, debates 1, app_settings 1, messages/compactions/custom_prompts 0;
+  the debate's content hash matched; 5 sessions intentionally expired; the single OIDC user
+  mapped by issuer and subject. Report: `/srv/suite/ai-debate/backup/move-report.json`.
+- `/health/ready` reported database, models and events `ok`, standards 0.1.9. The image is
+  tagged `ai-debate:current`.
+- nginx: the aidebate blocks were removed from `default` and `tunnel` (backups
+  `*.bak-ai-debate-20261221`) and `ops/nginx/install.sh ai-debate` installed
+  `suite-ai-debate`. LAN, tunnel and public routes return 200; login uses
+  `https://aidebate.jpk.sh/auth/callback`; the old callback returns 404.
+- Old container and images removed on 2026-12-22 at the owner's request; the volume and
+  snapshot are kept.
+
+Still open: owner sign-in smoke test, manual run of the nightly backup, off-site restore drill,
+and approval to delete the legacy volume and snapshot.

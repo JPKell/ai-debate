@@ -8,7 +8,7 @@ extend, fork and export debates while keeping each person's history and private 
 
 ## Run it locally
 
-The migration branch uses Python 3.13, uv, Node 24 and Docker for disposable Postgres tests.
+The app uses Python 3.13, uv, Node 24 and Docker for disposable Postgres tests.
 Install the pinned dependencies with `uv sync --frozen` and `npm ci --prefix web`. The suite
 packages are private: use read-only GitHub repository/package access as described in
 `~/repos/galaxy-standards/docs/ci.md`; never put tokens in command arguments or files in git.
@@ -49,9 +49,11 @@ Paper light and Forest Terminal → Moss dark. The importer retains the original
 
 ## Deploy it
 
-**Production still serves the previous SQLite app on port 8008.** The migration branch is
-for review and testing until the owner approves the [switchover runbook](docs/migration.md).
-Do not run `make deploy` for the first migration without the reviewed data report and approval.
+Production runs from `/srv/suite/ai-debate/app` (a clone of `main`) since the 2026-12-22
+switchover recorded in the [migration plan](docs/migration.md). To ship a change: `git pull`
+there, then `NODE_AUTH_TOKEN="$(gh auth token)" GITHUB_TOKEN="$(gh auth token)" make deploy`
+(backup, migrate, start, wait for readiness, tag `ai-debate:current`). Never pass
+`--remove-orphans` to compose in that folder.
 
 The target [compose.yaml](compose.yaml) binds `127.0.0.1:42002:8080`, uses a dedicated
 `10.89.2.0/24` network, runs as UID 10001 and mounts `/srv/suite/ai-debate/{data,backup,certs}`.
@@ -70,14 +72,15 @@ The suite CLI provides `app backup <directory>`, `app restore <snapshot-director
 Backup writes a Postgres 18 dump, `/data` archive and SHA-256 manifest. Restore verifies the
 manifest first; run it only in maintenance mode with the migrate role. Host jobs encrypt
 snapshots with age before copying them off-site. An off-site restore drill is a deployment
-closeout gate, not yet completed by this branch.
+closeout gate that is still outstanding.
 
 The legacy data is in `ai-debate_ai_debate_data`. Preserve the entire volume, including
 `.secret_key`, the SQLite database and its backup. Never copy a live SQLite file directly:
 use its backup API or stop the old app first. The importer opens the snapshot read-only,
 requires verified owner mappings, refuses a nonempty destination and compares content hashes.
-Its report and all snapshots stay outside git. Keep the old container/image/data until the
-owner approves removal after the off-site restore drill.
+Its report and all snapshots stay outside git. The old container and image were removed at the
+owner's request on 2026-12-22. The volume and the private snapshot in
+`/srv/suite/ai-debate/legacy` are kept until the owner approves removing them.
 
 ## Docs
 
