@@ -3,7 +3,7 @@ revision = 5
 requires-python = "==3.13.*"
 
 [manifest]
-overrides = [{ name = "suite-backend-common", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.1.7" }]
+overrides = [{ name = "suite-backend-common", extras = ["db", "events"], git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.2.1" }]
 
 [[package]]
 name = "ai-debate"
@@ -15,7 +15,7 @@ dependencies = [
     { name = "httpx" },
     { name = "jinja2" },
     { name = "suite-auth" },
-    { name = "suite-backend-common" },
+    { name = "suite-backend-common", extra = ["db", "events"] },
     { name = "suite-schemas" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -36,9 +36,9 @@ requires-dist = [
     { name = "cryptography", specifier = ">=44" },
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "jinja2", specifier = ">=3.1,<4" },
-    { name = "suite-auth", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fauth-client%2Fpython&tag=auth-v0.1.3" },
-    { name = "suite-backend-common", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.1.7" },
-    { name = "suite-schemas", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fschemas%2Fpython&tag=schemas-v0.1.0" },
+    { name = "suite-auth", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fauth-client%2Fpython&tag=auth-v0.2.0" },
+    { name = "suite-backend-common", extras = ["db", "events"], git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.2.1" },
+    { name = "suite-schemas", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fschemas%2Fpython&tag=schemas-v0.1.1" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.38,<1" },
 ]
 
@@ -836,33 +836,40 @@ wheels = [
 
 [[package]]
 name = "suite-auth"
-version = "0.1.3"
-source = { git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fauth-client%2Fpython&tag=auth-v0.1.3#c5ee840ea1a424b879d8b07ca73b91df6aff1a7b" }
+version = "0.2.0"
+source = { git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fauth-client%2Fpython&tag=auth-v0.2.0#2889a723bc3fed48cb3b88636dc553e6fea94eee" }
 dependencies = [
     { name = "cryptography" },
     { name = "httpx" },
     { name = "pyjwt", extra = ["crypto"] },
-    { name = "suite-backend-common" },
+    { name = "suite-backend-common", extra = ["db", "events"] },
 ]
 
 [[package]]
 name = "suite-backend-common"
-version = "0.1.7"
-source = { git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.1.7#15ee80161623d83703ff6fa3535f5fea5006b1bf" }
+version = "0.2.1"
+source = { git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.2.1#2cd73dd2c25d70d83f3bc9baf7a2a8d6b3605b5f" }
 dependencies = [
-    { name = "asyncpg" },
     { name = "fastapi" },
     { name = "httpx" },
-    { name = "nats-py", extra = ["nkeys"] },
     { name = "pydantic" },
     { name = "pydantic-settings" },
+]
+
+[package.optional-dependencies]
+db = [
+    { name = "asyncpg" },
+    { name = "sqlalchemy", extra = ["asyncio"] },
+]
+events = [
+    { name = "nats-py", extra = ["nkeys"] },
     { name = "sqlalchemy", extra = ["asyncio"] },
 ]
 
 [[package]]
 name = "suite-schemas"
-version = "0.1.0"
-source = { git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fschemas%2Fpython&tag=schemas-v0.1.0#c32adbfc5cdf890147e0a9b962d8e7591cd021bb" }
+version = "0.1.1"
+source = { git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fschemas%2Fpython&tag=schemas-v0.1.1#2889a723bc3fed48cb3b88636dc553e6fea94eee" }
 dependencies = [
     { name = "pydantic" },
 ]

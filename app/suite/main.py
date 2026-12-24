@@ -70,7 +70,7 @@ def build(settings: Settings | None = None, engine=None, llm_client=None) -> Fas
     @app.exception_handler(AppError)
     async def domain_error(request: Request, exc: AppError):
         code = "not_found" if exc.status_code == 404 else exc.code
-        return error_response(code, exc.message, exc.status_code, exc.details)
+        return error_response(code, exc.message, exc.status_code, exc.details, request=request)
 
     app.include_router(router)
     app.include_router(debates)
