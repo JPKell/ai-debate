@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@jpkell/auth-client": "0.1.2",
-    "@jpkell/icons": "0.3.1",
+    "@jpkell/icons": "0.4.0",
     "@jpkell/schemas": "0.1.1",
     "@jpkell/tokens": "0.1.2",
     "@jpkell/ui": "0.1.7",
