@@ -35,15 +35,24 @@ approves removal after the off-site restore drill. Do not skip tests to make che
 
 ## Suite standards
 
-The owner approved the [migration plan](docs/migration.md) on 2026-12-15, including its new
-dependencies/schema and theme mapping. Source decisions live in
-`~/repos/galaxy-standards/audit/decisions.md`; do not contradict one without a new owner decision.
-Before changing structure, styling, auth, logging, Docker or docs, read the matching file in
-`~/repos/galaxy-standards/docs/`. The target is 0.1.9. `standards.lock` records the validated
-code baseline; live deployment and operational verification are separate gates in the plan.
+This app follows suite-standards (`~/repos/galaxy-standards`, or
+`https://github.com/JPKell/galaxy-standards`). The version it meets is in `standards.lock`.
+Before changing structure, styling, auth, logging, Docker or docs,
+read the matching file in suite-standards/docs/.
 
-To update the standards: read CHANGELOG migration notes in order, update pinned packages,
-apply the changes, run conformance without blanket exceptions, then update standards.lock.
-Upstream changes to a standard/package need a version bump, migration notes and tests.
-Ask before production switchover, nginx changes, shared interfaces beyond the approved plan,
-new scope, upstream pushes or deleting data.
+**Stay current.** Before other work in this app, compare `standards.lock` with the current version
+in suite-standards' `STANDARDS.md` (`git -C ~/repos/galaxy-standards pull` first). If this app is
+behind, update it first, in its own commit. `make check` also warns when it is behind.
+
+To update to a new standards version:
+1. Read suite-standards/CHANGELOG.md from the locked version to the newest.
+2. Apply each version's migration notes in order, oldest first.
+3. Bump every shared package to the version in suite-standards' `STANDARDS.md` package table:
+   `@jpkell/*` in `web/package.json`; the `*-v` tags in `pyproject.toml` (`[tool.uv.sources]` and
+   `[tool.uv] override-dependencies`).
+4. Refresh the lockfiles: `NODE_AUTH_TOKEN=$(gh auth token) npm install` in `web/`, `uv lock`.
+5. Point `Makefile` and `.github/workflows/ci.yml` at the newest `conformance-v` tag; set the
+   standards version in `app/cli.py` (`STANDARDS`) and `Dockerfile` (`suite.standards`).
+6. Update `standards.lock`: `standards`, every `[packages]` version, and `checked` (today).
+7. Run `make ci` and fix every failure, including conformance warnings.
+8. Commit, push, and deploy by this app's own deployment method.

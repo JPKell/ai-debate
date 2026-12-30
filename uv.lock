@@ -7,7 +7,7 @@ overrides = [{ name = "suite-backend-common", extras = ["db", "events"], git = "
 
 [[package]]
 name = "ai-debate"
-version = "2.0.2"
+version = "2.0.3"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
@@ -38,7 +38,7 @@ requires-dist = [
     { name = "jinja2", specifier = ">=3.1,<4" },
     { name = "suite-auth", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fauth-client%2Fpython&tag=auth-v0.2.0" },
     { name = "suite-backend-common", extras = ["db", "events"], git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.2.1" },
-    { name = "suite-schemas", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fschemas%2Fpython&tag=schemas-v0.1.1" },
+    { name = "suite-schemas", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fschemas%2Fpython&tag=schemas-v0.1.2" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.38,<1" },
 ]
 
@@ -868,8 +868,8 @@ events = [
 
 [[package]]
 name = "suite-schemas"
-version = "0.1.1"
-source = { git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fschemas%2Fpython&tag=schemas-v0.1.1#2889a723bc3fed48cb3b88636dc553e6fea94eee" }
+version = "0.1.2"
+source = { git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fschemas%2Fpython&tag=schemas-v0.1.2#c854c7bf99f2a7a50833e07e995e93331442967a" }
 dependencies = [
     { name = "pydantic" },
 ]

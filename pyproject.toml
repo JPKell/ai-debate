@@ -1,6 +1,6 @@
 [project]
 name = "ai-debate"
-version = "2.0.2"
+version = "2.0.3"
 description = "Streaming model debates on the suite stack."
 requires-python = ">=3.13,<3.14"
 dependencies = [
@@ -28,7 +28,7 @@ dev = [
 [tool.uv.sources]
 suite-backend-common = { git = "https://github.com/JPKell/galaxy-standards", tag = "backend-common-v0.2.1", subdirectory = "packages/backend-common/python" }
 suite-auth = { git = "https://github.com/JPKell/galaxy-standards", tag = "auth-v0.2.0", subdirectory = "packages/auth-client/python" }
-suite-schemas = { git = "https://github.com/JPKell/galaxy-standards", tag = "schemas-v0.1.1", subdirectory = "packages/schemas/python" }
+suite-schemas = { git = "https://github.com/JPKell/galaxy-standards", tag = "schemas-v0.1.2", subdirectory = "packages/schemas/python" }
 
 [project.scripts]
 app = "app.suite.cli:main"

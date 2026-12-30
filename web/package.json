@@ -9,11 +9,11 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@jpkell/auth-client": "0.1.1",
-    "@jpkell/icons": "0.2.0",
-    "@jpkell/schemas": "0.1.0",
-    "@jpkell/tokens": "0.1.1",
-    "@jpkell/ui": "0.1.6",
+    "@jpkell/auth-client": "0.1.2",
+    "@jpkell/icons": "0.3.1",
+    "@jpkell/schemas": "0.1.1",
+    "@jpkell/tokens": "0.1.2",
+    "@jpkell/ui": "0.1.7",
     "@tanstack/react-query": "5.108.7",
     "react": "19.3.1",
     "react-dom": "19.3.1"
