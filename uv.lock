@@ -3,11 +3,11 @@ revision = 5
 requires-python = "==3.13.*"
 
 [manifest]
-overrides = [{ name = "suite-backend-common", extras = ["db", "events"], git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.2.1" }]
+overrides = [{ name = "suite-backend-common", extras = ["db", "events"], git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.2.2" }]
 
 [[package]]
 name = "ai-debate"
-version = "2.0.4"
+version = "2.0.5"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
@@ -37,7 +37,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "jinja2", specifier = ">=3.1,<4" },
     { name = "suite-auth", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fauth-client%2Fpython&tag=auth-v0.2.0" },
-    { name = "suite-backend-common", extras = ["db", "events"], git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.2.1" },
+    { name = "suite-backend-common", extras = ["db", "events"], git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.2.2" },
     { name = "suite-schemas", git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fschemas%2Fpython&tag=schemas-v0.1.2" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.38,<1" },
 ]
@@ -847,8 +847,8 @@ dependencies = [
 
 [[package]]
 name = "suite-backend-common"
-version = "0.2.1"
-source = { git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.2.1#2cd73dd2c25d70d83f3bc9baf7a2a8d6b3605b5f" }
+version = "0.2.2"
+source = { git = "https://github.com/JPKell/galaxy-standards?subdirectory=packages%2Fbackend-common%2Fpython&tag=backend-common-v0.2.2#fe0cda60f6d8ee40cf92f48122339715df854ea9" }
 dependencies = [
     { name = "fastapi" },
     { name = "httpx" },

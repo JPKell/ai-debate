@@ -1,5 +1,5 @@
-standards = "0.1.16"
-checked = "2026-12-30"
+standards = "0.1.17"
+checked = "2027-01-01"
 
 [packages]
 tokens = "0.1.2"
@@ -7,4 +7,4 @@ ui = "0.1.7"
 icons = "0.4.0"
 auth-client = "0.2.0" # suite-auth Python release; browser version is pinned in package-lock.json
 schemas = "0.1.2"
-backend-common = "0.2.1"
+backend-common = "0.2.2"

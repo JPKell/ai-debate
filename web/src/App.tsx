@@ -355,7 +355,7 @@ function Workspace() {
   );
   return (
     <AppShell
-      app={{ id: "ai-debate", name: "ai-debate", version: "2.0.4", logo: <img src="/favicon.svg" alt="" className="size-6" /> }}
+      app={{ id: "ai-debate", name: "ai-debate", version: "2.0.5", logo: <img src="/favicon.svg" alt="" className="size-6" /> }}
       width="full"
       current="/"
       nav={[]}

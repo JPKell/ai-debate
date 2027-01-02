@@ -56,3 +56,9 @@ To update to a new standards version:
 6. Update `standards.lock`: `standards`, every `[packages]` version, and `checked` (today).
 7. Run `make ci` and fix every failure, including conformance warnings.
 8. Commit, push, and deploy by this app's own deployment method.
+9. After deploying, check that `/health/ready` reports the new version in `standards`.
+
+`standards.lock` is the one source of this app's standards version. `/health/ready` reads it from
+`/srv/standards.lock`, so keep `COPY standards.lock /srv/standards.lock` in the `Dockerfile`; `unknown`
+means it is missing. `STANDARDS` in `app/suite/cli.py` and the `suite.standards` label must match it
+(`make check`, HEALTH-005). Never hard-code the version anywhere else.
